@@ -61,7 +61,7 @@ button:disabled{opacity:.5;cursor:default}button.stop{background:#a32a2a;border-
 @media(max-width:640px){main{grid-template-columns:minmax(0,1fr);padding:12px}#calc{grid-column:1;grid-row:auto;position:static}.sg,#set .sg,.two{grid-template-columns:minmax(0,1fr)}.si{grid-template-columns:8em 2.5em 1fr}.si .goal{grid-column:1/4}.si .tip{grid-column:1/4}.full{width:calc(100% - 24px)}.f{grid-template-columns:minmax(0,1fr) auto}.f .n{grid-column:1/3}.d{grid-column:1/3}}
 #calls{max-width:1660px;width:calc(100% - 40px);margin:16px auto 0}#cl{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 #cl button{text-align:left;line-height:1.4;padding:7px 12px;font-size:14px}#cl button b{display:block;font-size:15px}#cl .on{border:2px solid var(--main);background:#eaf3f9;padding:6px 11px}#cl .live{border-color:#a32a2a}#cl .live i{color:#a32a2a;font-weight:700}#cl i{font-style:normal}#cl .fin{color:var(--sub)}
-#next2{background:var(--warnbg);border:1px solid #c98a1b;border-radius:6px;padding:8px 12px;margin-top:10px;font-weight:600}#next2[hidden]{display:none}
+#next2{background:var(--warnbg);border:1px solid #c98a1b;border-radius:6px;padding:8px 12px;margin-top:10px;font-weight:600}#next2[hidden],#same[hidden]{display:none}#same{background:#eaf3f9;border:1px solid var(--main);border-radius:6px;padding:8px 12px;margin-top:10px;font-weight:600}
 #who{font-weight:700;font-size:16px;background:#eaf3f9;border-left:5px solid var(--main);padding:6px 12px;margin:8px 0;overflow-wrap:anywhere}
 #prep progress{width:min(420px,100%);height:14px}#prep[hidden],#ctl[hidden]{display:none}header a{color:var(--main);font-size:13px;margin-left:auto}
 .u .cutb{display:none;font-size:12px;padding:0 7px;margin-left:8px}.u:hover .cutb,.u:focus-within .cutb,.u.hit .cutb{display:inline-block}
@@ -76,9 +76,10 @@ button:disabled{opacity:.5;cursor:default}button.stop{background:#a32a2a;border-
   <div class="row"><label>お客様の声 <select id="spk"></select></label><span class="meter" aria-hidden="true"><i id="lspk"></i></span>
   <label>自分のマイク <select id="mic"></select></label><span class="meter" aria-hidden="true"><i id="lmic"></i></span>
   <label class="file">録音ファイルを文字起こし<input type="file" id="wav" accept="audio/*"></label></div>
-  <p class="hint">始めるときに共有の画面が出ます。「画面全体」を選び、「システム音声も共有」に印を付けてください。画面の映像は使いません。</p></div>
+  <p class="hint">始めるときに共有の画面が出ます。①「画面全体」を開く ②<strong>画面の画像を1つ押して選ぶ</strong> ③「システム オーディオを共有」をオンにする ④「共有」を押す。②をしないと「共有」は押せません。画面の映像は使いません。</p></div>
 </section>
-<section id="calls"><div class="row" style="margin:0"><h2>通話の一覧</h2><button id="done">入力済みにする</button><button id="join">前の通話とつなげる</button><button id="wipe">入力済みを消す</button></div><div id="cl"></div>
+<section id="calls"><div class="row" style="margin:0"><h2>通話の一覧</h2><button id="done">入力済みにする</button><select id="join" aria-label="前の電話の続きにする"></select><button id="wipe">入力済みを消す</button></div><div id="cl"></div>
+  <div id="same" hidden><span id="sm"></span> <button class="main" id="yes">続きとして表示する</button> <button id="no">別のお客様</button></div>
   <div id="next2" hidden><span id="nx"></span> <button class="main" id="goLive">通話中の画面へ</button></div></section>
 <main>
 <section>

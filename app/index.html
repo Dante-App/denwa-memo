@@ -407,11 +407,15 @@ function extract(text,baseStr){
   const NM="(["+KA+"ぁ-ん]{1,10}?(?:[ ]["+KA+"ぁ-ん]{1,8}?)?)";
   const kata=s=>s.replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96));
   const BADN=/^(?:お客|皆|奥|お子|そう|はい|大丈夫|いえ|会社|自分|個人|結構|以上|同じ|お願い|何|どちら|ご主人|旦那|客|神|殿|仕|模)|引っ?越|自己|会社|センター|住所|電話|番号|見積/;
+  // もう一度かけてきた人の名乗り(「先ほどお電話した高橋です」など)
+  const AGAIN=/(?:(?:先ほど|さきほど|先程|さっき|先日|昨日|今朝|前に|以前|折り返し)[^、。]{0,8}?(?:電話|話|連絡|相談|見積もり|見積り)[^、。]{0,6}?(?:した|いただいた|頂いた|もらった|くれた)|(?:先ほど|さきほど|先程|さっき|先日|昨日)の|(?:もしもし|すみません|すいません|たびたび|度々|お世話になっております|お世話になります)[、。]?\s*)([一-龥々ヶ]{1,6}[ぁ-ん]{0,4}?)(?:です|と申し|といい|と言い|ともうし)/,
+    BADA=/件|日程|変更|予約|荷物|時間|日時|料金|費用|確認|質問|相談|連絡|急|明日|今日|本人|家内|息子|娘|妻|夫|母|父|話|担当|内容|希望|金額|通り|方$|者$/;
   us.forEach((u,i)=>{
     const put=(s,o={})=>{s=strip(s);if(s.length<2&&!/^[一-龥]$/.test(s)||BADN.test(s))return;
       if(/^[ぁ-んァ-ヶー ]+$/.test(s))add("kana",i,kata(s),o);else add("name",i,s,{full:Math.min(s.replace(/ /g,"").length,6),...o})};
     const prev=us.slice(Math.max(0,i-2),i).filter(x=>x.who!=="c").pop(),q=prev&&/名前|氏名|フルネーム|フリガナ|ふりがな|読み/.test(prev.t);
     if(u.who!=="o"){
+      const ag=u.t.match(AGAIN)||(i&&us[i-1].who==="o"&&/お電話ありがとう|でございます|お待たせ/.test(us[i-1].t)&&u.t.match(/^(?:あ[、。]?|はい[、。]?)?\s*([一-龥々]{2,6})(?:です|と申し)/));if(ag&&!BADA.test(ag[1])){put(ag[1]);return}
       const m=u.t.match(new RegExp("(?:^|[、。]|(["+KA+"A-Za-z]+)の)"+NM+"(?:と申し|と言い|といい|ともうし)"));
       if(m&&!/お電話ありがとう|センター/.test(u.t)){const p=m[2].split("の").pop();put(p);if(m[1])extra.name={note:"「"+m[1]+"」の方と名乗っています"}}
       else if(q){const n=u.t.match(new RegExp("^(?:はい[、。]\\s*)?"+NM+"(?:です|になります|でございます|。|$)"));if(n)put(n[1])}

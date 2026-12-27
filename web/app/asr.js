@@ -71,7 +71,7 @@ class Session{
   constructor(live,whos,single){this.live=live;this.single=single;this.lanes=whos.map(w=>new Lane(w));this.q=[];this.stop=false;this.lv=[0,0];this.lt=0;this.first={};
     this.calls=new Calls(c=>{if(cfg.keep){this.first[c.id]??=Math.max(0,(c.lines[0].t-1)*SR);if(!c.live)kept={id:c.id,from:this.first[c.id],pcm:this.lanes.map(l=>[l.who,Int16Array.from(l.get(this.first[c.id],l.n),v=>v*32768)])}}post("call",{...c,file:!live,kept:!c.live&&cfg.keep})},rule);this.out=[]}
   feed(a){a.forEach((c,i)=>{this.lanes[i].push(c);let m=0;for(const v of c)m=Math.max(m,Math.abs(v));this.lv[i]=Math.max(this.lv[i],m/32768)});this.wake?.()}
-  async one(q){const c=performance.now(),t=await text(q.x);busyMs+=performance.now()-c;return t}
+  async one(q){const c=performance.now(),t=await text(q.x);this.took=performance.now()-c;busyMs+=this.took;return t}
   async pump(){ // たまった発言を1つだけ文字にする
     const now=Math.max(...this.lanes.map(l=>l.at))/SR;this.q.sort((a,b)=>a.t-b.t);
     if(this.single){const q=this.q.shift();if(!q)return false;const t=await this.one(q);if(t)this.out.push(line(q,t));return true}
@@ -86,7 +86,7 @@ class Session{
       if(last&&!more)for(const l of this.lanes)this.q.push(...l.flush());
       const did=await this.pump(),now=Math.min(...this.lanes.map(l=>l.at))/SR,talk=this.lanes.some(l=>l.gate.on);
       if(!this.single)this.calls.tick(now,talk||this.q.length>0||more);
-      if(this.live&&Date.now()-this.lt>150){this.lt=Date.now();post("level",{lv:this.lv,active:this.calls.active&&this.calls.c.shown,wait:this.q.length,lag:Math.round((this.lanes[0].n-this.lanes[0].at)/SR)});this.lv=[0,0]}
+      if(this.live&&Date.now()-this.lt>150){this.lt=Date.now();post("level",{lv:this.lv,took:(this.took||0)/1000,active:this.calls.active&&this.calls.c.shown,wait:this.q.length,lag:Math.round((this.lanes[0].n-this.lanes[0].at)/SR)});this.lv=[0,0]}
       const from=this.calls.active&&cfg.keep?(this.first[this.calls.c.id]??Infinity):Infinity;
       for(const l of this.lanes)l.drop(Math.min(from,(l.gate.on?l.gate.a:l.at)-25*SR));
       if(last&&!more&&!did&&!this.q.some(q=>this.calls.active||this.single||q.who==="客"))break;
