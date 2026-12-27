@@ -1,0 +1,9 @@
+model/
+public/
+node_modules/
+kiroku/
+rokuon/
+*.zip
+*.pdf
+*.part
+__pycache__/

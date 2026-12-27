@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>電話メモ</title>
+<style>
+:root{color-scheme:light;--ink:#1d2733;--sub:#566373;--line:#d3dae2;--bg:#eef1f5;--card:#fff;--main:#1f5f8b;--ok:#1c6b45;--okbg:#e3f3ea;--warn:#855000;--warnbg:#fff1d2;--none:#5a6572;--nonebg:#e8ecf0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Yu Gothic UI","Meiryo","Hiragino Sans","Noto Sans JP",sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
+h1{font-size:19px;margin:0}h2{font-size:16px;margin:0}
+header p{margin:0;color:var(--sub);font-size:13px}
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr) 264px;gap:16px;padding:16px 20px;max-width:1700px;margin:auto;align-items:start}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+textarea{width:100%;height:230px;font:inherit;border:1px solid #9aa7b5;border-radius:6px;padding:8px;resize:vertical}
+button,select,input,.file{font:inherit;border:1px solid #9aa7b5;border-radius:6px;background:#fff;color:var(--ink);padding:5px 10px}
+button,.file{cursor:pointer}button:hover,.file:hover{background:#eef4f9}
+button.main{background:var(--main);border-color:var(--main);color:#fff;font-weight:600}button.main:hover{background:#174c70}
+:focus-visible,.file:focus-within{outline:3px solid #7db4dc;outline-offset:1px}
+.file input{position:absolute;opacity:0;width:1px;height:1px;padding:0}
+label{font-size:13px;color:var(--sub)}
+#talk{max-height:46vh;overflow:auto;border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+.u{display:grid;grid-template-columns:3.2em 1fr;gap:6px;padding:4px 6px;border-radius:5px}
+.u b{font-size:12px;color:var(--sub);font-weight:600;padding-top:2px}
+.u.c b{color:var(--main)}.u.hit{background:#ffe9a8}
+.f{display:grid;grid-template-columns:9.5em minmax(0,1fr) auto;gap:4px 10px;padding:9px 6px;border-top:1px solid var(--line);align-items:center}
+.f.next{box-shadow:inset 4px 0 var(--main)}
+.f .n{font-weight:600;font-size:14px}
+.f input{width:100%}
+.f.warn input{border-color:#c98a1b;background:#fffaf0}
+.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:4px;padding:0 6px}
+.tag.ok{color:var(--ok);background:var(--okbg)}.tag.warn{color:var(--warn);background:var(--warnbg)}.tag.none{color:var(--none);background:var(--nonebg)}
+.d{grid-column:2/4;font-size:13px;color:var(--sub);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.d button{font-size:12px;padding:1px 7px}
+.b{display:flex;gap:6px}
+#rec{max-width:1660px;margin:16px auto 0;width:calc(100% - 40px)}#rec[hidden]{display:none}
+#rec select{max-width:19em}.meter{display:inline-block;width:90px;height:10px;border:1px solid #9aa7b5;border-radius:5px;overflow:hidden;background:#fff;vertical-align:middle}.meter i{display:block;height:100%;width:0;background:#2c8a5b}
+button:disabled{opacity:.5;cursor:default}button.stop{background:#a32a2a;border-color:#a32a2a;color:#fff;font-weight:600}button.stop:hover{background:#7f1f1f}
+#rs{font-size:14px;font-weight:600}#rw{color:var(--warn);font-size:13px;font-weight:600}
+.col{display:grid;gap:16px;min-width:0}h3{font-size:14px;margin:10px 0 4px}.hint{font-size:13px;color:var(--sub);margin:4px 0}
+.full{max-width:1660px;width:calc(100% - 40px);margin:0 auto 16px;display:block}.full[hidden]{display:none}details.full{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}summary{cursor:pointer;font-weight:600}
+.sg{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:6px 28px}#set .sg{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}#set p{margin:6px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}#set input[type=range]{padding:0;width:150px}#tg label{display:inline-flex;gap:6px;align-items:center;margin:3px 12px 3px 0}#tg input{width:76px;padding:3px 6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}.td{display:flex;gap:6px;align-items:baseline;font-size:14px;padding:2px 0}.td button{border:0;background:none;padding:0;text-align:left;font-size:14px;color:inherit;overflow-wrap:anywhere}.td button:hover{text-decoration:underline}.td .tag{flex:none}.td.done{color:var(--sub)}
+#tot{font-size:15px}#tot b{font-size:40px;line-height:1.1;margin-right:4px}.si{display:grid;grid-template-columns:9em 3em minmax(60px,1fr) minmax(0,13em);gap:2px 10px;align-items:center;font-size:14px;padding:4px 0;border-top:1px solid var(--line)}.si .bar{height:9px;background:var(--nonebg);border-radius:5px;overflow:hidden}.si .bar i{display:block;height:100%;background:var(--main)}.si .tip{grid-column:1/5;color:var(--sub);font-size:13px}
+.tm{display:grid;grid-template-columns:8em minmax(40px,1fr) 4em;gap:8px;font-size:14px;align-items:center}.tm i{display:block;height:9px;background:var(--main);border-radius:5px}.u em{font-style:normal;font-size:12px;font-weight:600;color:var(--warn);background:var(--warnbg);border-radius:4px;padding:0 5px;margin-left:6px}
+#hist{font-size:14px;margin-bottom:6px;font-variant-numeric:tabular-nums}
+#msg{min-height:1.6em;font-size:13px;color:var(--ok);font-weight:600}
+#calc{position:sticky;top:12px}#calc.off{opacity:.75}
+#ck{font-size:12px;font-weight:600;color:var(--ok);margin:4px 0}#calc.off #ck{color:var(--warn)}
+#tape{height:132px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:4px;font-size:13px;display:flex;flex-direction:column}
+#tape button{border:0;padding:2px 4px;text-align:right;font-size:13px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#ex{min-height:1.6em;text-align:right;font-size:14px;color:var(--sub);overflow-wrap:anywhere;margin-top:6px}
+#rv{text-align:right;font-size:27px;font-weight:700;line-height:1.3;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;margin-bottom:6px}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.keys button{padding:7px 0;font-size:16px}.keys .op{background:#e8f0f6}.keys .w2{grid-column:span 2}.keys .t{font-size:13px}
+#calc .wide{width:100%;margin-top:6px}
+@media(max-width:1180px){main{grid-template-columns:minmax(0,1fr) 230px}#calc{grid-column:2;grid-row:1/3}main>:not(#calc){grid-column:1}#talk{max-height:24vh}textarea{height:150px}}
+@media(max-width:640px){main{grid-template-columns:minmax(0,1fr);padding:12px}#calc{grid-column:1;grid-row:auto;position:static}.sg,#set .sg,.two{grid-template-columns:minmax(0,1fr)}.si{grid-template-columns:8em 2.5em 1fr}.si .goal{grid-column:1/4}.si .tip{grid-column:1/4}.full{width:calc(100% - 24px)}.f{grid-template-columns:minmax(0,1fr) auto}.f .n{grid-column:1/3}.d{grid-column:1/3}}
+</style>
+</head>
+<body>
+<header><h1>電話メモ</h1><p>試作版 0.1。通話の内容はこのPCの外へ送信されず、保存しなければ終了すると消えます。</p></header>
+<section id="rec" hidden>
+  <div class="row" style="margin-top:0"><button class="main" id="go" disabled>録音を始める</button><span id="rs" role="status">準備しています</span><span id="rw" role="alert"></span></div>
+  <div class="row"><label>お客様の声が出る機器 <select id="spk"></select></label><span class="meter" aria-hidden="true"><i id="lspk"></i></span>
+  <label>自分のマイク <select id="mic"></select></label><span class="meter" aria-hidden="true"><i id="lmic"></i></span></div>
+  <div class="row" style="margin-bottom:0"><label><input type="checkbox" id="save"> 録音をこのPCに残す(rokuonフォルダー)</label>
+  <label class="file">録音ファイル(WAV)を文字起こし<input type="file" id="wav" accept=".wav"></label><button id="quit">電話メモを終了</button></div>
+</section>
+<main>
+<section>
+  <h2>通話の文字起こし</h2>
+  <div class="row"><label>見本 <select id="sample"><option value="">選んでください</option></select></label>
+  <label class="file">テキストファイルを開く<input type="file" id="file" accept=".txt,text/plain"></label>
+  <button id="clear">消去</button></div>
+  <textarea id="src" aria-label="文字起こしの文章" placeholder="客: 田中と申します&#10;自: 田中様ですね&#10;のように、行の先頭に「客:」「自:」を付けると精度が上がります。"></textarea>
+  <div class="row"><label>通話日 <input type="date" id="base"></label><button class="main" id="run">抽出する</button></div>
+  <div id="talk"></div>
+</section>
+<div class="col">
+<section id="todo">
+  <h2>会話の整理</h2>
+  <div id="td"><p class="hint">録音中は、要望・伝えること・確認することがここに出ます。</p></div>
+</section>
+<section>
+  <h2>抽出結果</h2>
+  <div class="row"><button class="main" id="next">次の項目をコピー</button><button id="all">全項目をまとめてコピー</button><button id="note" hidden>記録を保存</button>
+  <label>電話番号 <select id="pf"><option value="1">ハイフンあり</option><option value="0">ハイフンなし</option></select></label>
+  <label>日付 <select id="df"><option value="/">2027/03/20</option><option value="-">2027-03-20</option><option value="年">2027年3月20日</option></select></label></div>
+  <div id="msg" role="status"></div>
+  <div id="out"></div>
+</section>
+</div>
+<section id="calc" aria-label="電卓">
+  <h2>電卓</h2><div id="ck" role="status"></div>
+  <div id="tape" aria-label="計算の履歴"></div>
+  <div id="ex"></div><div id="rv" aria-live="polite">0</div>
+  <div class="keys" id="keys"></div>
+  <button class="main wide" id="toPrice">見積金額に入れる</button><button class="wide" id="cpCalc">計算結果をコピー</button>
+</section>
+</main>
+<section id="score" class="full" hidden><h2>時間と話し方</h2><div class="sg"><div><div id="tot"></div><div id="items"></div>
+  <div class="row"><button id="asModel">この通話をお手本にする</button><button id="noModel">お手本を外す</button></div><div id="mi" class="hint"></div></div>
+  <div><h3>内容ごとの時間</h3><div id="times"></div><h3>点数の記録</h3><div id="hist"></div><button id="noHist">点数の記録を消す</button></div></div></section>
+<details id="set" class="full"><summary>調整</summary><div class="sg"><div>
+  <h3>聞き取り</h3>
+  <p><label for="th">声の感度</label><input type="range" id="th" min="1" max="5" step="1"><span id="thv"></span></p>
+  <p><label for="sil">発言を区切る無音</label><input type="range" id="sil" min="0.3" max="1.2" step="0.1"><span id="silv"></span></p>
+  <p><label><input type="checkbox" id="keep"> 調整のため、直前の録音を終了までPCのメモリーに残す</label></p>
+  <button id="redo" disabled>直前の録音を、今の設定で文字起こしし直す</button>
+  <h3>採点の目標</h3><div id="tg"></div><button id="tgr">目標を初期値に戻す</button></div>
+  <div><h3>伝えること・確認すること</h3><p class="hint">「種類|表示する文|きっかけの言葉|済みとみなす言葉」の順に、1行に1つ書きます。言葉は「、」で区切ります。</p>
+  <textarea id="cfg" aria-label="伝えること・確認することの設定"></textarea><div class="row"><button id="cfgs" class="main">この内容で使う</button><select id="preset" aria-label="ひな形"><option value="">ひな形を選ぶ</option></select></div><div id="cfgm" class="hint" role="status"></div></div></div></details>
+<script id="engine">
+"use strict";
+const PREFS="北海道 青森県 岩手県 宮城県 秋田県 山形県 福島県 茨城県 栃木県 群馬県 埼玉県 千葉県 東京都 神奈川県 新潟県 富山県 石川県 福井県 山梨県 長野県 岐阜県 静岡県 愛知県 三重県 滋賀県 京都府 大阪府 兵庫県 奈良県 和歌山県 鳥取県 島根県 岡山県 広島県 山口県 徳島県 香川県 愛媛県 高知県 福岡県 佐賀県 長崎県 熊本県 大分県 宮崎県 鹿児島県 沖縄県".split(" ");
+const PSHORT=PREFS.map(p=>p==="北海道"?p:p.slice(0,-1));
+const FIELDS=[["name","氏名"],["kana","フリガナ"],["tel","電話番号"],["zipFrom","現住所の〒"],["from","現住所"],["zipTo","引っ越し先の〒"],["to","引っ越し先"],["date","引っ越し希望日"],["time","希望時間帯"],["pay","費用負担"],["people","人数"],["work","電気工事・特殊品"],["vdate","訪問見積日"],["vtime","訪問見積時間"],["price","見積金額"]];
+// ---- 住所データとの照合 ----
+let ADDR=null;
+// ---- 電卓の計算(×÷を先に計算。末尾の +10% / -10% は直前までの合計に対する割合) ----
+function calc(s){
+  const tk=s.match(/\d+\.?\d*|\.\d+|[-+*/%]/g)||[];let i=0;const fx=x=>Math.round(x*1e8)/1e8;
+  const num=()=>{let g=1;if(tk[i]==="-"){g=-1;i++}const v=parseFloat(tk[i++]);if(isNaN(v))throw 0;return g*v};
+  const term=()=>{let v=num(),p=false;if(tk[i]==="%"){i++;p=true;v/=100}let alone=p;
+    while(tk[i]==="*"||tk[i]==="/"){alone=false;const o=tk[i++];let w=num();if(tk[i]==="%"){i++;w/=100}if(o==="/"&&w===0)throw new Error("0では割れません");v=o==="*"?v*w:v/w}return{v,p:alone}};
+  if(!tk.length)return 0;let v=term().v;
+  while(i<tk.length){const o=tk[i++];if(o!=="+"&&o!=="-")throw 0;const t=term(),w=t.p?v*t.v:t.v;v=o==="+"?v+w:v-w}
+  if(!isFinite(v))throw new Error("桁が大きすぎます");return fx(v);
+}
+const taxIn=v=>Math.sign(v)*Math.floor(Math.round(Math.abs(v)*110)/100),taxOut=v=>{const a=Math.abs(v);return Math.sign(v)*(a-Math.floor(Math.round(a*10)/110))};
+function key(s){ // 表記ゆれをそろえる。at は元の文字の位置
+  const k=[],at=[];let i=0;
+  for(const c0 of s){const c=c0.normalize("NFKC");
+    if(!/[のノ之\s]/.test(c)&&!(c==="大"&&s[i+1]==="字")&&!(c==="字"&&s[i-1]==="大")){k.push(/[ヶケがガヵ]/.test(c)?"ケ":"〇一二三四五六七八九".includes(c)?String("〇一二三四五六七八九".indexOf(c)):c);at.push(i)}
+    i+=c0.length}
+  return{k:k.join(""),at};
+}
+function loadAddr(txt){
+  const A={cities:[],yomi:{},zip:new Map()};let c=null;
+  for(const l of txt.split("\n")){if(!l)continue;const f=l.split("\t");
+    if(f[0]==="#Y"){for(const e of f.slice(1)){const[k,...y]=e.split(",");A.yomi[k]=y}continue}
+    if(l[0]==="@"){const n=f[1],w=n.match(/^.+?市(.+区)$/),g=n.match(/^.+?郡(.+)$/);
+      c={p:f[0].slice(1),n,ks:[key(n).k,...(w?[key(w[1]).k]:g?[key(g[1]).k]:[])],t:[]};A.cities.push(c);continue}
+    const t={c,n:f[0],k:key(f[0]).k,z:f[1].split(",")};c.t.push(t);for(const z of t.z){const a=A.zip.get(z);a?a.push(t):A.zip.set(z,[t])}}
+  ADDR=A;
+}
+function wed(a,b){ // 同じ読みの漢字は軽い違いとして数える
+  let p=[...Array(b.length+1).keys()];
+  for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++){const x=a[i-1],y=b[j-1];let s=1;
+    if(x===y)s=0;else{const X=ADDR.yomi[x],Y=ADDR.yomi[y];if(X&&Y&&X.some(v=>Y.includes(v)))s=.4}
+    q.push(Math.min(p[j]+1,q[j-1]+1,p[j-1]+s))}p=q}
+  return p[b.length];
+}
+// 返り値 q: exact=一致 / city=市区町村まで一致 / fixed=似た地名に直した / unsure=候補あり / none
+function checkAddr(raw){
+  const none={q:"none",v:raw,alts:[],notes:[]};if(!ADDR)return none;
+  if(!PREFS.some(p=>raw.startsWith(p))){ // 「広島の福山市」のように県を省いた言い方
+    const m=raw.match(new RegExp("^("+PSHORT.join("|")+")の?(.+)$"));
+    if(m){const p=PREFS[PSHORT.indexOf(m[1])];if(ADDR.cities.some(c=>c.p===p&&c.ks.some(x=>key(m[2]).k.startsWith(x)))&&!ADDR.cities.some(c=>c.ks.some(x=>key(raw).k.startsWith(x)))){const r=checkAddr(p+m[2]);r.pf=true;return r}}
+  }
+  const pf=PREFS.find(p=>raw.startsWith(p))||"",body=raw.slice(pf.length).trimStart();if(!body)return none;
+  const{k,at}=key(body),tail=n=>n>=at.length?"":body.slice(at[n]),join=(c,t,rest)=>c.p+c.n+t+rest;
+  const cs=ADDR.cities.filter(c=>!pf||c.p===pf),hd=(k.match(/^\D*/)||[""])[0];
+  // 1. 市区町村が一致
+  const hits=[];for(const c of cs){const f=c.ks.findIndex(x=>k.startsWith(x));if(f>=0)hits.push({c,n:c.ks[f].length,full:f===0})}
+  const full=hits.filter(x=>x.full),L=Math.max(0,...full.map(x=>x.n));let H=full.length?full.filter(x=>x.n===L):hits;
+  if(H.length){
+    const R=H.map(x=>{const rest=k.slice(x.n);let b=null;for(const t of x.c.t)if(t.k&&rest.startsWith(t.k)&&(!b||t.k.length>b.k.length))b=t;return{...x,rest,b}});
+    const T=R.filter(x=>x.b),top=T.length?T.filter(x=>x.b.k.length===Math.max(...T.map(y=>y.b.k.length))):[];
+    if(top.length===1){const x=top[0],left=(x.rest.slice(x.b.k.length).match(/^[^\d\s-]*/)||[""])[0];
+      return{q:"exact",v:join(x.c,x.b.n,tail(x.n+x.b.k.length)),t:x.b,alts:[],pf:!pf,notes:left&&/\d/.test(x.rest)?["町名の後の「"+left+"」を確かめてください"]:[]}}
+    if(top.length>1)return{...none,q:"unsure",alts:top.map(x=>join(x.c,x.b.n,tail(x.n+x.b.k.length))),notes:["同じ地名が複数あります。都道府県を確かめてください"]};
+    if(H.length===1){const x=R[0];
+      if(!x.rest.replace(/\d.*/,""))return{q:"city",v:join(x.c,"",tail(x.n)),c:x.c,alts:[],pf:!pf,notes:["町名が取れていません"]};
+      if(x.c.p==="京都府"){const t=x.c.t.filter(t=>t.k.length>2&&x.rest.includes(t.k));if(t.length===1)return{q:"exact",v:join(x.c,"",tail(x.n)),t:t[0],alts:[],pf:!pf,notes:[]}}
+      const w=x.rest.match(/^\D*/)[0],rk=x.c.t.filter(t=>t.k&&Math.abs(t.k.length-w.length)<=2).map(t=>({t,d:wed(w,t.k)})).sort((a,b)=>a.d-b.d);
+      const g=rk[0],lim=w.length<=3?1:w.length*.4;const mk=t=>join(x.c,t.n,tail(x.n+w.length));
+      if(g&&w.length>1&&g.d<=lim&&(!rk[1]||rk[1].d-g.d>=.5))return{q:"fixed",v:mk(g.t),t:g.t,alts:[],notes:[`町名「${w}」を、似ている「${g.t.n}」に直しました`],pf:!pf};
+      return{q:"unsure",v:join(x.c,"",tail(x.n)),alts:rk.filter(y=>y.d<=lim+.5&&y.d<w.length).slice(0,3).map(y=>mk(y.t)),notes:["町名「"+w+"」が住所データにありません"],pf:!pf};
+    }
+    if(!hd.slice(H[0].n)||H.length>1)return{...none,q:"unsure",alts:H.slice(0,3).map(x=>join(x.c,"",tail(x.n))),notes:["同じ名前の市区町村が複数あります。都道府県を確かめてください"]};
+  }
+  // 区を省いた政令市(例: 横浜市日吉)
+  const pm=k.match(/^.+?市/),par=pm?cs.filter(c=>c.ks.length>1&&/市.+区$/.test(c.n)&&key(c.n).k.startsWith(pm[0])):[];
+  if(par.length){
+    const rest=k.slice(pm[0].length),cn=par[0].n.match(/^.+?市/)[0],w=hd.slice(pm[0].length);
+    if(!w)return{q:"city",v:par[0].p+cn+tail(pm[0].length),alts:[],pf:!pf,notes:["区と町名が取れていません"]};
+    let b=[];for(const c of par)for(const t of c.t)if(t.k&&rest.startsWith(t.k)){const l=b.length?b[0].t.k.length:0;if(t.k.length>l)b=[{c,t}];else if(t.k.length===l)b.push({c,t})}
+    const mk=y=>join(y.c,y.t.n,tail(pm[0].length+y.t.k.length));
+    if(b.length===1&&b[0].t.k===w)return{q:"exact",v:mk(b[0]),t:b[0].t,alts:[],pf:!pf,notes:["区を補いました"]};
+    if(b.length>1&&b[0].t.k===w)return{...none,q:"unsure",alts:b.slice(0,3).map(mk),notes:["同じ町名が複数の区にあります"]};
+  }
+  // 2. 市区町村も違っている: 市区町村+町名をまとめて比べる
+  if(hd.length<3)return none;
+  const set=new Set(hd),rk=[];
+  for(const c of cs){const ck=c.ks[0];let m=0;for(const x of ck)if(set.has(x))m++;if(m<ck.length*.4)continue;
+    for(const t of c.t){const s=ck+t.k;if(Math.abs(s.length-hd.length)>2)continue;const d=wed(hd,s);if(t.k&&d<=hd.length*.45)rk.push({c,t,d})}}
+  rk.sort((a,b)=>a.d-b.d);const g=rk[0];
+  if(!g)return{...none,notes:["市区町村が住所データにありません"]};
+  const mk=y=>join(y.c,y.t.n,tail(hd.length));
+  if(g.d<=Math.max(1.4,hd.length*.3)&&(!rk[1]||rk[1].d-g.d>=.5))return{q:"fixed",v:mk(g),t:g.t,alts:[],notes:[`「${hd}」を、似ている「${g.c.n}${g.t.n}」に直しました`],pf:!pf};
+  return{...none,q:"unsure",alts:rk.slice(0,3).map(mk),notes:["「"+hd+"」が住所データにありません"]};
+}
+const KD={"〇":0,"零":0,"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9};
+function kan(s){ // 二十五 → 25
+  if(!/[十百]/.test(s))return [...s].map(c=>KD[c]).join("");
+  let t=0,n=0;for(const c of s){if(c==="十"){t+=(n||1)*10;n=0}else if(c==="百"){t+=(n||1)*100;n=0}else n=KD[c]}
+  return String(t+n);
+}
+const KANAD=[["ゼロ","ぜろ","れい","レイ","まる","マル"],["いち","イチ"],["にい","ニー","に","ニ"],["さん","サン"],["よん","ヨン"],["ごー","ゴー","ご","ゴ"],["ろく","ロク"],["なな","ナナ"],["はち","ハチ"],["きゅう","キュウ","キュー"]];
+const kmap={};KANAD.forEach((a,i)=>a.forEach(k=>kmap[k]=i));Object.assign(kmap,KD);
+const KT=Object.keys(kmap).sort((a,b)=>b.length-a.length).join("|");
+function norm(s){
+  s=s.normalize("NFKC").replace(/(?:えーっと|えっと|えーと|ええと|えー|あのー|そのー|うーんと|うーん)[、,\s]*/g,"").replace(/あの、/g,"");
+  s=s.replace(/ひとり暮らし/g,"1人暮らし").replace(/ふたり/g,"2人").replace(/ひとり/g,"1人");
+  s=s.replace(new RegExp("(?:(?:"+KT+"|\\d)[\\s、・‐-]*(?:の(?=(?:"+KT+"|\\d)))?){6,}","g"),m=>{
+    const r=m.replace(new RegExp(KT,"g"),k=>kmap[k]);return r.replace(/\D/g,"").length>=7?r:m});
+  s=s.replace(/[〇零一二三四五六七八九十百]+(?=月|日(?!市|町)|時|人|名(?!古)|丁目|番(?!町)|号|階|台|万|半|分|週)/g,kan);
+  s=s.replace(/(\d)\s*[ー−‐–—―]\s*(?=\d)/g,"$1-").replace(/(\d(?:丁目|番地?)?)の(?=\d+(?!人|台|月|日|時))/g,"$1-");
+  return s;
+}
+function parse(text){
+  const L=/^\s*(?:[\[(]?(?:\d{1,2}:)?\d{1,2}:\d{2}(?:[.,]\d+)?[\])]?\s*)?(?:(お客様|お客さま|客|顧客|相手)|(自分|自|受付|社員|担当者?|オペレーター))\s*[::]\s*/;
+  const lines=text.split(/\r?\n/).filter(l=>l.trim());
+  let us=lines.map(l=>{const m=l.match(L);return{who:m?(m[1]?"c":"o"):"?",raw:m?l.slice(m[0].length):l.trim()}});
+  if(us.every(u=>u.who==="?"))us=us.flatMap(u=>u.raw.split(/(?<=[。?？])/).filter(x=>x.trim()).map(raw=>({who:"?",raw:raw.trim()})));
+  us.forEach((u,i)=>{u.i=i;u.t=norm(u.raw)});
+  return us;
+}
+const YES=/^(?:はい|ええ|うん|そう|その通り|合って|あって|大丈夫|間違いな|お願い)/, NO=/^(?:あ、?)?(?:いえ|いや|違|ちが|じゃな|ではな)/;
+const FIX=/じゃなく|ではなく|やっぱり|やはり|訂正|間違え|変更|違いました|違って|ごめんなさい|すみません/;
+function reply(us,i){ // 自分の発言に対するお客様の返事
+  for(let j=i+1;j<Math.min(us.length,i+3);j++){if(us[j].who==="c")return us[j];if(us[j].t.length>6)return null}return null; // 次の質問に移っていたら返事なしとみなす
+}
+// 手がかり語のうち、対象に最も近いものの役割を返す
+function role(us,i,s,e,defs,back,lo=0){
+  const t=us[i].t,near=(str,end)=>{let b=null;for(const[k,re]of defs){for(const m of str.matchAll(re)){const p=m.index+m[0].length;if(!b||p>b.p||(p===b.p&&m[0].length>b.l))b={k,p,l:m[0].length}}}return b&&b.k};
+  let r=near(t.slice(lo,s));if(r)return r;
+  let best=null;const af=t.slice(e,e+14).split(/[。、]/)[0];
+  for(const[k,re]of defs)for(const m of af.matchAll(re))if(!best||m.index<best.p)best={k,p:m.index};
+  if(best)return best.k;
+  for(let j=i-1;j>=Math.max(0,i-back);j--){r=near(us[j].t);if(r)return r}
+  return null;
+}
+const pad=n=>String(n).padStart(2,"0"), iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+function extract(text,baseStr){
+  const us=parse(text),C={};FIELDS.forEach(f=>C[f[0]]=[]);const extra={};
+  const [by,bm,bd]=baseStr.split("-").map(Number),base=new Date(by,bm-1,bd);
+  function add(k,i,value,o={}){
+    const u=us[i],c={value,i,who:u.who,notes:o.notes||[],full:o.full||0,conf:false,rej:!!o.rej,weak:!!o.weak,s:o.s??-1};
+    if(u.who==="o"){const r=reply(us,i);if(r){if(NO.test(r.t))c.rej=true;else if(YES.test(r.t)&&!FIX.test(r.t))c.conf=true}}
+    c.fix=u.who!=="o"&&FIX.test(u.t);C[k].push(c);return c;
+  }
+  const negAfter=(t,e)=>/^(?:の?[(]?[月火水木金土日]曜?日?[)]?)?(?:じゃ|では)な(?:く|い)/.test(t.slice(e));
+
+  // 電話番号・郵便番号
+  const telOf=raw=>{const d=raw.replace(/\D/g,"");
+    if(!/^0(?:[5789]0\d{8}|[1-9]\d{8})$/.test(d))return null;
+    const g=raw.split(/[^\d]+/).filter(Boolean);let v,n=[];
+    if(g.length===3)v=g.join("-");else if(d.length===11)v=d.slice(0,3)+"-"+d.slice(3,7)+"-"+d.slice(7);
+    else if(/^0[36]/.test(d))v=d.slice(0,2)+"-"+d.slice(2,6)+"-"+d.slice(6);
+    else if(/^0120/.test(d))v=d.slice(0,4)+"-"+d.slice(4,7)+"-"+d.slice(7);
+    else{v=d.slice(0,3)+"-"+d.slice(3,6)+"-"+d.slice(6);n=["ハイフンの位置は推定です"]}
+    return{v,n}};
+  us.forEach((u,i)=>{
+    let hit=false;
+    for(const m of u.t.matchAll(/0\d(?:[\s、・-]*\d){8,9}(?!\d)/g)){const r=telOf(m[0]);if(r){hit=true;add("tel",i,r.v,{notes:r.n,rej:negAfter(u.t,m.index+m[0].length)})}}
+    const only=x=>/^[\d\s、。・-]+(?:です|の|、|。)*$/.test(x.t.replace(/^(?:はい|電話番号は|番号は|携帯は)[、\s]*/,""));
+    if(!hit&&/^(?:はい、?|電話番号は、?|番号は、?|携帯は、?)*0\d{1,4}\D*$/.test(u.t)&&only(u)){ // 区切って伝えられた番号をつなぐ
+      let p=[u.t.replace(/\D/g,"")];
+      for(let j=i+1;j<Math.min(us.length,i+8);j++){if(us[j].who!==u.who)continue;if(!only(us[j]))break;p.push(us[j].t.replace(/\D/g,""));const r=telOf(p.join("-"));if(r){add("tel",i,r.v,{notes:["区切って話された番号をつなぎました"]});break}}
+    }
+  });
+
+  // 住所
+  const RD=[["to",/(?:引っ?越し?先|転居先|移転先|お?届け先|新居|新しい|次の|今度の|行き先)(?:の)?(?:お住まい|ご?住所|お?部屋|おうち|家)?/g],["from",/今(?!度|回|月|週|年|日)|現住所|現在|お住まい|搬出|ご?自宅/g]];
+  const KA="一-龥々ァ-ヶー",HC="さいたま市|つくば市|つくばみらい市|ひたちなか市|かすみがうら市|いわき市|あきる野市|うるま市|みどり市|みよし市|あわら市|いすみ市|たつの市|にかほ市|むつ市|えびの市|さくら市|かほく市|つがる市|いなべ市|あま市|うきは市|みやま市|まんのう町";
+  const PR=PREFS.join("|");
+  const AR=new RegExp("(?:(?:"+PR+")\\s*(?=["+KA+"ぁ-ん])|(?:"+HC+")|["+KA+"]{1,3}(?:の|ノ)?["+KA+"]{0,5}[市区])","g");
+  const STOP=/です|なん|あたり|辺り|付近|周辺|近辺|方面|内(?=で|の|に|、|。|$)|くらい|ぐらい|しか|だけ|とか|でして|でご|でお|から|まで|への|へ|を|って|という|といい|と申|が(?!丘|谷|崎|浜|原|台)|は(?!ら|ま)|に(?!し|ん)|も(?!り|と)|ね|で(?=す|、|。|$)|じゃ|の(?:方|ほう|マンション|アパート|一戸建|戸建|\d+階)|[、。?？]|$/;
+  const BLD=new RegExp("^[、\\s]*((?:["+KA+"A-Za-z・]{2,16}\\s*)?\\d{1,4}号室|["+KA+"A-Za-z・]{2,16}\\s*(?:の)?\\d{3,4})(?!\\d|年|月|日|円)");
+  const seen=[],near=(a,b)=>ADDR&&checkAddr(a).v===checkAddr(b).v;
+  const CLEAN=/^(?:現住所|住所|今|現在|引越先|転居先|新居|場所|自宅)/;
+  us.forEach((u,i)=>{
+    let pos=0,lo=0;AR.lastIndex=0;let m;
+    while((AR.lastIndex=pos,m=AR.exec(u.t))){
+      let s=m.index;const cl=m[0].match(CLEAN);if(cl&&m[0].length>cl[0].length+1)s+=cl[0].length;
+      const rest=u.t.slice(m.index+m[0].length),st=rest.search(STOP);let e=m.index+m[0].length+(st<0?rest.length:st);
+      const isP=new RegExp("^(?:"+PR+")").test(m[0]);
+      if(/^(?:都市|地区|同市|当市|各市|全区|学区|市)$/.test(u.t.slice(s,m.index+m[0].length))){pos=m.index+m[0].length;continue}
+      let v=u.t.slice(s,e);
+      const b=/\d/.test(v)&&u.t.slice(e).match(BLD);if(b){v+=" "+b[1];e+=b[0].length}
+      v=v.replace(/の(?=\d)/g,"").replace(/\s+/g," ").trim();const notes=[];
+      if(!/\d/.test(v)){ // 続きの番地が次の発言にある場合
+        for(let j=i+1;j<Math.min(us.length,i+4);j++){if(us[j].who!==u.who)continue;
+          const q=us[j].t.replace(/^(?:はい|で)[、\s]*/,"").match(new RegExp("^((?:["+KA+"ぁ-ん]{1,8}?)?\\d+(?:(?:丁目|番地?|号|-)\\d*)+)"));
+          if(q&&!new RegExp("[市区]").test(q[1])){v+=q[1];notes.push("2つの発言をつなぎました")}break}
+      }
+      const aft=u.t.slice(e,e+5);
+      let r=/^(?:から)/.test(aft)?"from":/^(?:まで|へ|に(?=[、。]|引|越|移|転|行|入|なり|$))/.test(aft)?"to":role(us,i,s,e,RD,4,lo);
+      const same=seen.find(x=>x.v.includes(v)||v.includes(x.v)||near(x.v,v));if(same&&(!r||u.who==="o"))r=same.r;
+      if(!r){r=seen.some(x=>x.r==="from")?"to":"from";notes.push("現住所か引っ越し先かは推定です")}
+      if(!/\d/.test(v))notes.push("番地が取れていません");
+      else if(!isP)notes.push("都道府県は話されていません");
+      if(!same)seen.push({v,r});
+      const a=checkAddr(v),n2=notes.filter(n=>!(a.pf&&/都道府県は/.test(n)));if(a.pf&&!isP)n2.push("都道府県を補いました");
+      const c=add(r,i,a.v,{full:Math.min(v.length/8,3)+(/\d/.test(v)?2:0)+(a.q==="exact"?2:0),notes:[...n2,...a.notes],rej:negAfter(u.t,e)});c.a=a;c.raw=v;
+      lo=pos=Math.max(e,m.index+1);
+    }
+    for(const m of u.t.matchAll(new RegExp("("+PSHORT.join("|")+")(?:[都府県])?(から|へ|に(?!住|い|お住)|まで)","g"))){
+      const r=m[2]==="から"?"from":"to",p=PREFS[PSHORT.indexOf(m[1])];
+      if(!seen.some(x=>x.r===r&&x.v.includes(m[1])))add(r,i,p,{full:0,weak:true,notes:["都道府県しか分かっていません"]});
+    }
+    for(const m of u.t.matchAll(/(?<!\d|\d-)(\d{3})[\s、-]*(\d{4})(?![\d-])/g)){
+      if(!/郵便|〒/.test(u.t)&&!us.slice(Math.max(0,i-3),i).some(x=>/郵便/.test(x.t)))continue;
+      const r=role(us,i,m.index,m.index+m[0].length,RD,4)||"from";add(r==="to"?"zipTo":"zipFrom",i,m[1]+"-"+m[2]);
+    }
+  });
+
+  // 日付・時間
+  const DD=[["v",/見積|訪問|下見|伺/g],["x",/退去|解約|鍵|入居|契約|赴任|入社|出社|着任|入学|本日|誕生/g],["d",/引っ?越(?!し?業|し?セ|し?先)|希望|搬出|作業/g]];
+  const DR=/(?:(?:(\d{4})年)?(?:(再来月|来月|今月)|(\d{1,2})月)の?\s*)?(\d{1,2})日(?!間|前|後)|(再来月|来月|今月|(?<!\d)\d{1,2}月)の?\s*(上旬|中旬|下旬|末|頭|初め|半ば|終わり)|(再来週|来週|今週|次)の?\s*([月火水木金土日])曜|(明後日|明日)/g;
+  let mon=null;const WD="日月火水木金土";
+  const rel=w=>{const d=new Date(by,bm-1+({今月:0,来月:1,再来月:2})[w],1);return[d.getFullYear(),d.getMonth()+1]};
+  const yr=(mo,da)=>new Date(by,mo-1,da)<base?by+1:by;
+  us.forEach((u,i)=>{
+    const list=[];
+    for(const m of u.t.matchAll(DR)){
+      const s=m.index;let e=s+m[0].length,notes=[],v,rough=false;
+      if(m[4]){const da=+m[4];let y,mo;
+        if(m[2])[y,mo]=rel(m[2]);else if(m[3]){mo=+m[3];y=m[1]?+m[1]:yr(mo,da)}
+        else if(mon)[y,mo]=mon;else{mo=da>=bd?bm:bm+1;y=by;if(mo>12){mo=1;y++}notes.push("月は話されていないため推定です")}
+        const d=new Date(y,mo-1,da);if(mo<1||mo>12||d.getDate()!==da)continue;mon=[y,mo];
+        const w=u.t.slice(e).match(/^\s*(?:の|、|\()?\s*([月火水木金土日])(?:曜|\))/);
+        if(w){if(WD[d.getDay()]!==w[1])notes.push(`話された曜日(${w[1]})と暦の曜日(${WD[d.getDay()]})が違います`);e+=u.t.slice(e).match(/^\s*(?:の|、|\()?\s*[月火水木金土日](?:曜日?|\))\)?/)[0].length}
+        v=iso(d);
+      }else if(m[6]){let y,mo;if(/月$/.test(m[5])&&/\d/.test(m[5])){mo=parseInt(m[5]);y=yr(mo,28)}else[y,mo]=rel(m[5]);mon=[y,mo];v=`${y}年${mo}月${m[6]}`;rough=true;notes.push("日付がまだ決まっていません")}
+      else if(m[8]){const w=WD.indexOf(m[8]);const mb=(base.getDay()+6)%7,mw=(w+6)%7;const k=({今週:0,来週:1,再来週:2})[m[7]];
+        let off=k===undefined?((w-base.getDay()+6)%7)+1:k*7+mw-mb;v=iso(new Date(by,bm-1,bd+off));notes.push("「"+m[7]+"の"+m[8]+"曜」から計算しました(月曜始まり)")}
+      else v=iso(new Date(by,bm-1,bd+(m[9]==="明日"?1:2)));
+      const last=list[list.length-1],gap=last?u.t.slice(last.e,s):"";
+      if(last&&!rough&&/^(?:か|または|もしくは|、?か)、?$/.test(gap)){last.v+="|"+v;last.e=e;last.notes.push("候補日が複数あります",...notes);continue}
+      if(last&&!rough&&/^(?:から|~|〜)$/.test(gap)){last.v+="~"+v;last.e=e;last.notes.push("日付に幅があります",...notes);continue}
+      list.push({v,s,e,notes,rough});
+    }
+    let lo=0;
+    for(const x of list){const r=role(us,i,x.s,x.e,DD,4,lo);lo=x.e;if(r==="x")continue;
+      add(r==="v"?"vdate":"date",i,x.v,{notes:x.notes,full:x.rough?0:1,weak:x.rough,rej:negAfter(u.t,x.e)})}
+    lo=0;
+    for(const m of u.t.matchAll(/(午前|午後|朝|夕方|お昼|昼|夜)?の?\s*(\d{1,2})(?:時(?!間)(半|\d{1,2}分)?|:(\d{2}))(?:\s*(以降|頃|ごろ|まで|から))?|午前中|午前便|午後便|(?:午前|午後|夕方|朝イチ|朝一)(?!の?\s*\d)|フリー便|時間指定なし|何時でも/g)){
+      const D2=[["x",/連絡|電話|折り返|営業時間/g],...DD.filter(z=>z[0]!=="x")];
+      const r=role(us,i,m.index,m.index+m[0].length,D2,3,lo);lo=m.index+m[0].length;if(r==="x")continue;
+      let v=m[0];
+      if(m[2]){let h=+m[2];if(h>24)continue;if(/午後|夕方|夜|昼/.test(m[1]||"")&&h<12&&!(/昼/.test(m[1])&&h>=10))h+=12;v=h+":"+(m[3]==="半"?"30":pad(parseInt(m[3]||m[4]||"0")))+({以降:"以降",から:"から",まで:"まで",頃:"頃",ごろ:"頃"}[m[5]]||"")}
+      else v=/何時でも|フリー|指定なし/.test(v)?"時間指定なし":v;
+      const n=m[2]&&!m[1]&&+m[2]<8?["午前か午後か確認してください"]:[];
+      add(r==="v"?"vtime":"time",i,v,{notes:n,rej:negAfter(u.t,lo)});
+    }
+  });
+
+  // 費用負担
+  const selfR=/自己負担|自費|自腹|個人(?:で|の|が)?.{0,3}(?:負担|払|支払)|自分(?:で|が|の方で).{0,6}(?:負担|払|支払|出)|会社.{0,6}(?:出ない|出ません|出してくれな|払ってくれな|負担(?:じゃ|では)な|負担はな)/;
+  const compR=/会社負担|全額会社|法人契約|会社(?:が|で|の方で|から|の|側が|持ち|に).{0,10}(?:負担|払|出し|出る|出ます|持ち|経費|請求)|会社持ち/;
+  const partR=/一部|上限|差額|超え|半分|半額|までは?会社/;
+  let transfer=-1;
+  us.forEach((u,i)=>{
+    if(u.who!=="o"&&/転勤|異動|赴任/.test(u.t))transfer=i;
+    const ask=us.slice(Math.max(0,i-2),i).some(x=>x.who==="o"&&/負担|費用|支払|請求/.test(x.t));
+    let sf=selfR.test(u.t),co=compR.test(u.t.replace(/会社.{0,6}(?:出ない|出ません|出してくれな|払ってくれな|負担(?:じゃ|では)な|負担はな)/g,""));
+    if(u.who!=="o"&&ask){if(/^(?:はい、?)?(?:勤め先の?|うちの)?会社(?:です|の方|が|で)/.test(u.t))co=true;if(/^(?:はい、?)?(?:自分|個人|自己)(?:です|で)/.test(u.t))sf=true}
+    if(u.t.match(/自己負担(?:じゃ|では)な/))sf=false;
+    const part=partR.test(u.t)&&(sf||co||/会社/.test(u.t)||ask);
+    if(!sf&&!co&&!part)return;
+    if(u.who==="o"&&sf&&co&&!part)return; // 二択の質問
+    if(u.who!=="o"&&sf&&co&&!part){add("pay",i,"一部会社負担",{weak:true,notes:["両方の言葉が出ています"]});return}
+    const lim=u.t.match(/(\d+)\s*万/);
+    add("pay",i,part?"一部会社負担"+(lim?`(${lim[1]}万円の発言あり)`:""):sf?"自己負担":"会社負担",{full:lim?1:0});
+  });
+  if(!C.pay.length&&transfer>=0)extra.pay={i:transfer,note:"転勤などの発言があります。負担者は未確認です"};
+
+  // 人数
+  us.forEach((u,i)=>{
+    if(/作業員|スタッフ|人で(?:伺|作業)/.test(u.t))return;
+    const a=u.t.match(/(?:大人|夫婦)(?:が|は)?\s*(\d+)[人名]/),k=u.t.match(/(?:子供|子ども|こども|お子様|お子さん)(?:が|は)?\s*(\d+)[人名]/);let v;
+    if(a||k||/夫婦/.test(u.t)){const n=a?a[1]:/夫婦/.test(u.t)?"2":null;v=[n&&`大人${n}人`,k&&`子ども${k[1]}人`].filter(Boolean).join("・")}
+    else{const m=u.t.match(/(\d+)[人名](?:家族|暮らし|です|分|で|様|$)/);if(m)v=m[1]+"人";else if(/単身/.test(u.t))v="1人"}
+    if(v)add("people",i,v,{notes:/^子/.test(v)?["大人の人数が取れていません"]:[]});
+  });
+
+  // 電気工事・特殊品
+  const IT=[["エアコン",/エアコン/],["照明",/照明|シーリングライト/],["食洗機",/食洗機|食器洗/],["アンテナ",/アンテナ/],["温水洗浄便座",/ウォシュレット|温水洗浄便座/],["ドラム式洗濯機",/ドラム式/],["ピアノ",/ピアノ/],["金庫",/金庫/]],NG=/ない|ありません|なし|いりません|いらな|不要|結構/;
+  const w={};let wi=-1,wc=true;
+  us.forEach((u,i)=>{for(const[n,re]of IT){if(!re.test(u.t))continue;
+    let cl,by2=true;
+    if(u.who==="o"){const r=reply(us,i);if(!r)continue;const neg=NG.test(r.t)||NO.test(r.t);if(!neg&&!YES.test(r.t)&&!/あり|\d台|お願い/.test(r.t))continue;cl=(neg?"ない":"")+u.t+(IT.some(z=>z[1].test(r.t))?"":r.t)}
+    else{cl=u.t.split(/[、。]/).filter((p,x,arr)=>re.test(p)||(x&&re.test(arr[x-1])&&!IT.some(z=>z[1].test(p)))).join("");by2=false}
+    const cnt=cl.match(/(\d+)台/),act=[/取り?外/.test(cl)&&"取外し",/取り?付/.test(cl)&&"取付",/移設/.test(cl)&&"移設",/処分|廃棄/.test(cl)&&"処分"].filter(Boolean),old=w[n]||{};
+    w[n]=NG.test(cl)?{no:1}:{cnt:cnt?cnt[1]:old.cnt,act:[...new Set([...(old.act||[]),...act])]};wi=i;wc=wc&&by2}});
+  if(wi>=0){const v=Object.entries(w).map(([n,x])=>x.no?n+"なし":n+(x.cnt?x.cnt+"台":"あり")+(x.act.length?`(${x.act.join("・")})`:"")).join("、");
+    const c=add("work",wi,v,{notes:w["エアコン"]&&!w["エアコン"].no&&!w["エアコン"].cnt?["エアコンの台数が取れていません"]:[]});c.conf=wc}
+
+  // 氏名
+  const strip=s=>s.replace(/^(?:はい|私|わたくし|わたし|名前は|氏名は|契約者は|あ)+[、\s]*/,"").trim();
+  const NM="(["+KA+"ぁ-ん]{1,10}?(?:[ ]["+KA+"ぁ-ん]{1,8}?)?)";
+  const kata=s=>s.replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96));
+  const BADN=/^(?:お客|皆|奥|お子|そう|はい|大丈夫|いえ|会社|自分|個人|結構|以上|同じ|お願い|何|どちら|ご主人|旦那|客|神|殿|仕|模)|引っ?越|自己|会社|センター|住所|電話|番号|見積/;
+  us.forEach((u,i)=>{
+    const put=(s,o={})=>{s=strip(s);if(s.length<2&&!/^[一-龥]$/.test(s)||BADN.test(s))return;
+      if(/^[ぁ-んァ-ヶー ]+$/.test(s))add("kana",i,kata(s),o);else add("name",i,s,{full:Math.min(s.replace(/ /g,"").length,6),...o})};
+    const prev=us.slice(Math.max(0,i-2),i).filter(x=>x.who!=="c").pop(),q=prev&&/名前|氏名|フルネーム|フリガナ|ふりがな|読み/.test(prev.t);
+    if(u.who!=="o"){
+      const m=u.t.match(new RegExp("(?:^|[、。]|(["+KA+"A-Za-z]+)の)"+NM+"(?:と申し|と言い|といい|ともうし)"));
+      if(m&&!/お電話ありがとう|センター/.test(u.t)){const p=m[2].split("の").pop();put(p);if(m[1])extra.name={note:"「"+m[1]+"」の方と名乗っています"}}
+      else if(q){const n=u.t.match(new RegExp("^(?:はい[、。]\\s*)?"+NM+"(?:です|になります|でございます|。|$)"));if(n)put(n[1])}
+    }else{
+      const m=u.t.match(new RegExp("(?:^|[、。])\\s*"+NM+"(?:様|さま|さん)"));if(m)put(m[1]);
+    }
+  });
+
+  // 候補から1つを選ぶ
+  const res={};
+  for(const[k,label]of FIELDS){
+    const cs=C[k],same=(a,b)=>a.value===b.value||(/^(from|to|name)$/.test(k)&&(a.value.includes(b.value)||b.value.includes(a.value)));
+    for(const r of cs.filter(c=>c.rej))for(const c of cs)if(c.i<=r.i&&c.value===r.value)c.rej=true;
+    const live=cs.filter(c=>!c.rej);
+    if(!live.length){res[k]={label,status:"none",value:"",notes:extra[k]?[extra[k].note]:[],src:extra[k]&&extra[k].i,alts:[]};continue}
+    const sc=c=>(c.conf?4:c.who==="o"?(/ですね|様|ね[。??]?$/.test(us[c.i].t)?3:0):2)+c.full+(c.fix?6:0)-(k==="name"&&/[一-龥][ぁ-ん]+/.test(c.value)?2:0)+(c.weak?-2:0);
+    let best=live[0];for(const c of live)if(sc(c)>=sc(best))best=c;
+    const conf=live.some(c=>c.conf&&c.value===best.value),notes=[...new Set(best.notes)];
+    const alts=[...new Set(live.filter(c=>c.value!==best.value).map(c=>c.value))],clash=live.some(c=>!same(c,best)&&!c.weak);
+    if(clash)notes.push("別の内容も話されています");
+    if(k==="name"){notes.push("漢字は音だけでは決まりません");if(extra.name)notes.push(extra.name.note)}
+    if(!conf)notes.push(best.who==="?"?"話した人が分からないため、復唱を判定できません":"復唱の確認がありません");
+    const soft=notes.filter(n=>!/都道府県は話され|都道府県を補|つなぎました/.test(n));
+    res[k]={label,rep:live.some(c=>c.who==="o"),value:best.value,src:best.i,alts,notes,status:conf&&!soft.length?"ok":"warn"};
+  }
+  if(ADDR)for(const[k,zk]of[["from","zipFrom"],["to","zipTo"]])zipCheck(res[k],res[zk],C[k]);
+  return{us,res};
+}
+function zipCheck(a,z,cs){
+  const zf=x=>x.slice(0,3)+"-"+x.slice(3),down=(r,n)=>{r.notes.push(n);if(r.status!=="none")r.status="warn"};
+  const best=cs.find(c=>c.value===a.value&&c.i===a.src),q=best&&best.a||{q:"none"};
+  if(best&&best.raw!==a.value&&q.q==="fixed"&&!a.alts.includes(best.raw))a.alts.unshift(best.raw);
+  if(q.alts)a.alts=[...new Set([...q.alts,...a.alts])];
+  const zt=z.value&&ADDR.zip.get(z.value.replace("-","")),za=zt&&zt[0].c.p+zt[0].c.n+(zt.length===1?zt[0].n:"");
+  if(z.value&&!zt)down(z,"住所データにない番号です");
+  const only=!a.value||PREFS.includes(a.value);
+  if(zt&&only){if(a.value&&!za.startsWith(a.value))a.alts.push(a.value);Object.assign(a,{value:za,src:z.src,status:"warn",notes:["郵便番号から補いました","番地が取れていません"]});return}
+  if(q.q==="city"&&!zt){ // 市区町村まで: 番号は決めず、代表の番号だけ候補に出す
+    const t=q.c&&q.c.t.find(t=>!t.n);a.notes=a.notes.filter(n=>!/番地が|町名が取れて|区と町名が/.test(n));a.notes.unshift(q.c?"市区町村までです。町名は未定か、聞き取れていません":"市までです。区と町名は未定か、聞き取れていません");
+    if(!z.value){z.src=a.src;if(t){z.status="warn";z.value=zf(t.z[0]);z.notes=["町名の掲載がない場合の仮の番号です。町名が決まったら直してください"]}else z.notes=[q.c?"この市区町村には仮の番号がありません。町名を確認してください":"入力には、少なくとも区の確認が必要です"]}
+    return}
+  if(zt){
+    if(q.t&&q.t.z.includes(z.value.replace("-",""))){a.notes.push("郵便番号と一致しています");if(z.status==="warn"&&q.q==="exact"){z.status="ok";z.notes=["住所と一致しています"]}}
+    else{const m=a.value.match(/\d.*$/);if(!(q.q==="city"&&zt[0].c===q.c)){down(a,"郵便番号と住所が合いません");down(z,"郵便番号と住所が合いません")}a.alts.unshift(za+(m?m[0]:""))}
+  }else if(!z.value&&q.t){const c=q.t.z;Object.assign(z,{value:zf(c[0]),src:a.src,status:a.status==="ok"&&c.length===1?"ok":"warn",notes:["住所から調べました"+(c.length>1?"。番地によって番号が違います":"")],alts:c.slice(1).map(zf)})}
+}
+// ---- 会話の整理(要望・伝えること・確認すること) ----
+const PRESETS={"引っ越し":`# 種類|表示する文|きっかけの言葉(空なら毎回)|済みとみなす言葉
+必須|氏名、電話番号、現住所、引っ越し先、引っ越し希望日、費用負担
+伝える|エアコンの工事は追加費用が出ることがある|エアコン|追加費用、追加料金、別途
+伝える|見積金額に含まれる範囲|見積、いくら、料金|含まれ、込み
+伝える|延期・解約の手数料||キャンセル料、解約、手数料
+伝える|貴重品はお客様に運んでいただく||貴重品
+伝える|会社負担のときの請求先と手続き|会社負担、会社が、会社に|請求先、請求書、宛名
+確認|建物の階数とエレベーター||階、エレベーター
+確認|トラックを停める場所||駐車、停め、道幅
+確認|大きい家具・家電||冷蔵庫、洗濯機、ベッド、ソファ、タンス、ピアノ
+確認|連絡がつきやすい時間||連絡がつ、つながり、ご連絡は、お電話は何時`,"一般の電話受付":`# 種類|表示する文|きっかけの言葉(空なら毎回)|済みとみなす言葉
+必須|氏名、電話番号
+伝える|担当者の名前||担当の、私
+伝える|回答や対応の時期|いつ、まで、急|まで、以内、本日、明日
+伝える|折り返しの予定|折り返|折り返
+確認|ご用件の内容||ご用件、とのこと、ということ
+確認|連絡がつきやすい時間||連絡がつ、つながり、お電話は何時`};
+function parseCfg(s){const c={need:[],tell:[],confirm:[],bad:[]},w=x=>(x||"").split(/[、,]/).map(y=>y.trim()).filter(Boolean);
+  s.split(/\r?\n/).forEach((l,n)=>{l=l.trim();if(!l||l[0]==="#")return;const f=l.normalize("NFKC").split("|").map(x=>x.trim());
+    if(f[0]==="必須"&&f[1]){for(const x of w(f[1])){const k=FIELDS.find(y=>y[1]===x);k?c.need.push(k[0]):c.bad.push(`${n+1}行目「${x}」は項目名にありません`)}}
+    else if((f[0]==="伝える"||f[0]==="確認")&&f[1]&&w(f[3]).length)c[f[0]==="確認"?"confirm":"tell"].push({label:f[1],on:w(f[2]),ok:w(f[3])});
+    else c.bad.push(`${n+1}行目を読めません`)});return c}
+const ASKQ=/(?:ですか|ますか|でしょうか|ませんか|のか|かね|っけ|[??])(?:[。、]|$)|いくら(?:です|くらい|ぐらい|に|か)|どのくらい|どれくらい/,WANT=/たい(?!へん|し|せつ)|(?:て|で)(?:ほしい|欲しい)|もらえ|いただけ|いただき|くれ(?:ます|ません)|希望|がいい|できれば|なるべく|助か|お願い/;
+const PROM=/折り返|お送りし|送付|手配(?:し|いた)|(?:確認|お調べ)(?:し|いた).{0,8}(?:ご連絡|お電話|お伝え)|後ほど|改めて(?:ご連絡|お電話)/;
+function analyze(us,res,cfg){
+  const a={want:[],ask:[],promise:[],tell:[],confirm:[]};
+  us.forEach((u,i)=>{
+    if(u.who==="o"){if(PROM.test(u.t))a.promise.push({i,text:u.raw});return}
+    const bare=/^(?:はい|ええ|うん|そう(?:です)?|じゃあ|では|それで)?[、。\s]*(?:よろしく)?お願い(?:し|いたし|いた)ます[。]?$/.test(u.t),chk=/ですね/.test(u.t)&&u.who==="?";if(bare||chk)return;
+    const req=/もらえ|いただけ|くれ(?:ます|ません)|お願いでき/.test(u.t),out=/会社.{0,6}(?:出して|払って)くれ/.test(u.t);
+    if(ASKQ.test(u.t)&&!req){const n=us.slice(i+1,i+4).find(x=>x.who==="o"&&x.t.length>4);
+      a.ask.push({i,text:u.raw,state:!n?"none":PROM.test(n.t)?"hold":/(?:か|お願いします|ください)[。??]?$/.test(n.t)&&!/[。、].{6,}/.test(n.t)?"none":"ok"})}
+    else if((WANT.test(u.t)||req)&&!out)a.want.push({i,text:u.raw});
+  });
+  const has=(ws,f)=>us.find(u=>f(u)&&ws.some(w=>u.t.includes(w)));
+  for(const x of cfg.tell){const t=x.on.length?has(x.on,()=>true):true;if(!t)continue;const d=has(x.ok,u=>u.who!=="c");a.tell.push({label:x.label,ok:!!d,i:d?d.i:t===true?null:t.i})}
+  for(const k of cfg.need){const f=res[k];a.confirm.push({label:f.label,ok:f.status==="ok",half:f.status==="warn",i:f.src??null})}
+  for(const x of cfg.confirm){const d=has(x.ok,()=>true);a.confirm.push({label:x.label,ok:!!d,i:d?d.i:null})}
+  return a;
+}
+// ---- 時間と話し方 ----
+const TOPIC=[["氏名・連絡先",/名前|氏名|と申し|電話番号|携帯|フリガナ|様です|0\d{1,4}[-\d]{6,}/g],["住所",/住所|郵便|引っ?越し先|丁目|\d-\d|階|エレベーター|[一-龥]{2,}[市区]/g],["日程",/日にち|\d+月|\d+日|曜|午前|午後|\d時|何時|希望日/g],["費用",/費用|負担|料金|金額|\d円|万円|支払|請求|割引|手数料|いくら/g],["荷物・工事",/荷物|エアコン|冷蔵庫|洗濯機|家具|家電|照明|ピアノ|段ボール|\d台/g]];
+const vol=s=>s.normalize("NFKC").replace(/[^\p{L}\p{N}]/gu,"").length,med=a=>{if(!a.length)return null;a=[...a].sort((x,y)=>x-y);const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
+function metrics(L,us){
+  const m={},op=L.filter(x=>x.who!=="客"),cu=L.filter(x=>x.who==="客"),sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);if(!L.length)return m;
+  const sp=a=>{const b=a.filter(x=>vol(x.text)>=8&&x.d>.8),d=sum(b,x=>x.d);return d>=5?sum(b,x=>vol(x.text))/d*60:null};
+  m.speed=sp(op);m.cspeed=sp(cu);
+  const od=sum(op,x=>x.d),cd=sum(cu,x=>x.d);m.share=cu.length&&od+cd>=15?od/(od+cd)*100:null;
+  const g=[];let ov=0;for(let i=1;i<L.length;i++)if(L[i].who==="自"&&L[i-1].who==="客")g.push(L[i].t-L[i-1].t-L[i-1].d);
+  for(const o of op)if(vol(o.text)>6&&cu.some(c=>o.t>c.t+.5&&o.t<c.t+c.d-.5))ov++;
+  m.gap=g.length>=2?med(g):null;m.over=cu.length&&op.length?ov:null;
+  const v=op.filter(x=>x.sd!=null&&x.d>=1.2),vd=sum(v,x=>x.d);m.sd=vd>=5?sum(v,x=>x.sd*x.d)/vd:null;
+  m.total=Math.max(...L.map(x=>x.t+x.d))-L[0].t;
+  if(us&&us.length===L.length){const T={};let cur="用件",rep=0;
+    us.forEach((u,i)=>{let b=0;for(const[n,re]of TOPIC){const c=(u.t.match(re)||[]).length;if(c>b){b=c;cur=n}}
+      const end=i+1<L.length?Math.max(L[i].t,L[i+1].t):L[i].t+L[i].d,s=Math.max(0,end-L[i].t);T[cur]=(T[cur]||0)+s;
+      if(u.who==="o"&&/ですね|でよろし|でお間違い/.test(u.t))rep+=L[i].d+(us[i+1]&&us[i+1].who==="c"&&vol(us[i+1].raw)<12?L[i+1].d:0)});
+    m.topic=Object.entries(T).filter(x=>x[1]>=.5).sort((a,b)=>b[1]-a[1]);m.rep=rep}
+  return m;
+}
+const TARGET={lo:270,hi:370,slo:35,shi:65,sd:2,gap:1.5};
+const COURT=[["最初のあいさつ",/お電話ありがとう|お世話になって/],["丁寧な言葉",/いたします|いたしま|ございます|いただ/],["気づかいの言葉",/恐れ入り|お手数|差し支え|よろしければ|申し訳/],["終わりのあいさつ",/失礼いたし|ありがとうございました|よろしくお願い/]],ROUGH=[["なるほどですね",/なるほどですね/],["了解です",/了解(?:です|しました)/],["っす",/っすか?(?:[。、]|$)/],["ちょっと待って",/ちょっと待って/]];
+function score(m,us,res,an,T){
+  const it=[],band=(v,lo,hi,z)=>v<lo?Math.max(0,100-(lo-v)/z*100):v>hi?Math.max(0,100-(v-hi)/z*100):100,add=(n,w,v,s,shown,goal,tip)=>it.push({n,w,s:s==null||v==null?null:Math.round(s),shown,goal,tip});
+  add("話す速さ",15,m.speed,m.speed!=null?band(m.speed,T.lo,T.hi,150):null,m.speed!=null?Math.round(m.speed)+"文字/分":"",`${Math.round(T.lo)}〜${Math.round(T.hi)}`,m.speed>T.hi?"少しゆっくり話しましょう":"もう少しテンポよく話しましょう");
+  add("抑揚",15,m.sd,m.sd!=null?Math.max(0,Math.min(100,(m.sd-.4)/(T.sd-.4)*100)):null,m.sd!=null?"声の高さの幅 "+m.sd.toFixed(1):"",T.sd.toFixed(1)+"以上","大事な言葉の高さを変えると伝わりやすくなります");
+  add("返事までの間",10,m.gap,m.gap!=null?band(m.gap,-.5,T.gap,3):null,m.gap!=null?Math.max(0,m.gap).toFixed(1)+"秒":"",T.gap.toFixed(1)+"秒以内","先に短い返事をすると、待たせた印象が減ります");
+  add("話をさえぎらない",10,m.over,m.over!=null?Math.max(0,100-m.over*25):null,m.over!=null?m.over+"回":"","0回","お客様が話し終わるまで待ちましょう");
+  add("話す割合",10,m.share,m.share!=null?band(m.share,T.slo,T.shi,30):null,m.share!=null?"自分 "+Math.round(m.share)+"%":"",`${Math.round(T.slo)}〜${Math.round(T.shi)}%`,m.share>T.shi?"お客様の話を聞く時間を増やしましょう":"必要な質問や案内を増やしましょう");
+  const op=us.filter(u=>u.who!=="c"),two=us.some(u=>u.who==="o")&&us.some(u=>u.who==="c");
+  const rk=["name","tel","from","to","date"].filter(k=>res[k].value),rn=rk.filter(k=>res[k].rep).length;
+  add("復唱",15,two&&rk.length?rn:null,two&&rk.length?rn/rk.length*100:null,`${rk.length}項目中${rn}項目`,"全項目","復唱がない項目: "+rk.filter(k=>!res[k].rep).map(k=>res[k].label).join("、"));
+  const all=op.map(u=>u.t).join("\n"),miss=COURT.filter(c=>!c[1].test(all)).map(c=>c[0]),bad=ROUGH.filter(c=>c[1].test(all)).map(c=>"「"+c[0]+"」");
+  add("言葉づかい",10,two?1:null,two?Math.max(0,100-miss.length*20-bad.length*15):null,miss.length||bad.length?"":"問題なし","",[miss.length?"なかったもの: "+miss.join("、"):"",bad.length?"避けたい言葉: "+bad.join("、"):""].filter(Boolean).join("。"));
+  const ck=[...an.tell,...an.confirm],dn=ck.filter(x=>x.ok||x.half).length;
+  add("案内と確認のもれ",15,two&&ck.length?dn:null,two&&ck.length?dn/ck.length*100:null,`${ck.length}件中${dn}件`,"全件","残り: "+ck.filter(x=>!x.ok&&!x.half).slice(0,4).map(x=>x.label).join("、"));
+  const u=it.filter(x=>x.s!=null),W=u.reduce((s,x)=>s+x.w,0);
+  return{total:W>=30?Math.round(u.reduce((s,x)=>s+x.s*x.w,0)/W):null,items:it};
+}
+const modelTarget=m=>{const T={...TARGET};if(m.speed!=null){T.lo=m.speed*.92;T.hi=m.speed*1.08}if(m.share!=null){T.slo=Math.max(5,m.share-10);T.shi=Math.min(95,m.share+10)}if(m.sd!=null)T.sd=Math.max(.8,m.sd*.95);if(m.gap!=null)T.gap=Math.max(.5,m.gap+.3);return T};
+function fmt(k,v,o){
+  if(k==="tel"&&o.tel==="0")return v.replace(/-/g,"");
+  if(k==="date"||k==="vdate")return v.replace(/(\d{4})-(\d\d)-(\d\d)/g,(_,y,m,d)=>o.date==="年"?`${y}年${+m}月${+d}日`:[y,m,d].join(o.date)).replace(/\|/g," または ").replace(/~/g," 〜 ");
+  return v;
+}
+</script>
+<script>
+"use strict";
+const SAMPLES=[["標準(復唱あり・会社負担)",`自: お電話ありがとうございます。みほん引越センターの佐藤と申します。
+客: あ、引っ越しの見積もりをお願いしたいんですけど。高橋健太と申します。
+自: 高橋健太様ですね。お電話番号をお願いします。
+客: 090の1234の5678です。
+自: 090-1234-5678ですね。
+客: はい。
+自: 今のご住所をお願いします。
+客: 神奈川県横浜市港北区日吉三丁目2の5、サンハイツ201です。
+自: 神奈川県横浜市港北区日吉3丁目2-5、サンハイツ201ですね。
+客: はい、そうです。
+自: お引っ越し先はどちらですか。
+客: 大阪府吹田市江坂町1丁目10の8です。
+自: 大阪府吹田市江坂町1丁目10-8ですね。
+客: はい。
+自: ご希望のお日にちは。
+客: 3月20日の土曜日で、午前中がいいです。
+自: 3月20日の土曜日、午前中ですね。
+客: はい、お願いします。
+自: 費用は自己負担ですか、会社負担ですか。
+客: 会社が出してくれます。
+自: 会社負担ですね。
+客: はい。
+自: 何名様のお引っ越しですか。
+客: 夫婦と子ども1人です。
+自: エアコンの取り外しはございますか。
+客: はい、2台あります。`],
+["言い直し・移動中(途切れあり)",`自: お電話ありがとうございます。
+客: えっと、転勤で東京から福岡に引っ越すんですけど。
+自: お名前をお願いいたします。
+客: 渡辺です。
+自: 渡辺様ですね。
+客: はい。
+自: お電話番号は。
+客: 080
+自: はい。
+客: 1111
+自: はい。
+客: 2222です。
+自: ご希望日はお決まりですか。
+客: 2月の20日、あ、すみません、20日じゃなくて21日の土曜日です。
+自: 今のお住まいの住所をお願いします。
+客: 世田谷区
+自: はい。
+客: 三軒茶屋1の2の3です。
+自: お見積もりに伺う日ですが、1月10日の14時はいかがですか。
+客: はい、大丈夫です。
+自: 費用は自己負担でしょうか。
+客: いえ、会社から上限20万までは出ます。
+客: エアコンはないです。`],
+["話者の区別なし",`山本といいます。来月の15日に千葉県船橋市本町2丁目3-4から埼玉県川口市栄町1-5-6へ引っ越します。電話番号は048-000-1234です。費用は自分で払います。1人暮らしです。照明の取り付けをお願いします。`]];
+const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+let R=null,cur=0;const inputs={};
+const opt=()=>({tel:$("pf").value,date:$("df").value});
+SAMPLES.forEach((s,i)=>{const o=el("option","",s[0]);o.value=i;$("sample").append(o)});
+{const n=new Date();$("base").value=iso(n)}
+for(const k of["pf","df"]){try{const v=localStorage.getItem("cx-"+k);if(v)$(k).value=v}catch(e){}
+  let was=$(k).value;$(k).onchange=()=>{try{localStorage.setItem("cx-"+k,$(k).value)}catch(e){}
+    const now=opt(),old={...now,[k==="pf"?"tel":"date"]:was};was=$(k).value;
+    if(R)for(const f of k==="pf"?["tel"]:["date","vdate"])if(inputs[f].value===fmt(f,R.res[f].value,old))inputs[f].value=fmt(f,R.res[f].value,now)}}
+async function copy(t){
+  try{await navigator.clipboard.writeText(t);return true}catch(e){
+    const a=el("textarea");a.value=t;a.style.position="fixed";a.style.opacity=0;document.body.append(a);a.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}a.remove();return ok}}
+const say=t=>$("msg").textContent=t;
+function mark(){document.querySelectorAll(".f").forEach(e=>e.classList.remove("next"));const k=nextKey();if(k)$("f-"+k).classList.add("next");$("next").textContent=k?`次をコピー: ${R.res[k].label}`:"最初の項目に戻る"}
+function nextKey(){if(!R)return null;for(let i=cur;i<FIELDS.length;i++)if(inputs[FIELDS[i][0]].value.trim())return FIELDS[i][0];return null}
+async function copyF(k){const v=inputs[k].value.trim();if(!v){say("この項目は空です");return}
+  const ok=await copy(v);say(ok?`「${R.res[k].label}」をコピーしました${R.res[k].status==="warn"?"(要確認の項目です)":""}`:"コピーできませんでした。欄を選んで Ctrl+C を押してください");
+  if(ok){cur=FIELDS.findIndex(f=>f[0]===k)+1;mark()}}
+function show(i){document.querySelectorAll(".u.hit").forEach(e=>e.classList.remove("hit"));const e=$("u"+i);if(e){e.classList.add("hit");e.scrollIntoView({block:"nearest"})}}
+// ---- 電卓の画面とキー入力 ----
+let ce="",cdone=false,price="";const comma=s=>s.replace(/\d+(\.\d*)?/g,m=>{const[a,b]=m.split(".");return a.replace(/\B(?=(\d{3})+$)/g,",")+(b===undefined?"":"."+b)}),pretty=s=>comma(s).replace(/\*/g,"×").replace(/\//g,"÷").replace(/-/g,"−");
+const plain=v=>String(Math.abs(v)<1e21?v:v.toExponential(6));
+function cval(){try{return{v:calc(ce.replace(/[-+*/.]+$/,""))}}catch(e){return{e:e&&e.message||"式を確かめてください"}}}
+function cdraw(){const r=cval();$("ex").textContent=cdone?"":pretty(ce);$("rv").textContent=r.e?r.e:pretty(plain(r.v));$("rv").style.fontSize=r.e?"15px":""}
+function tape(l,v){const b=el("button","",l+" = "+pretty(plain(v)));b.title="この結果を使う";b.onclick=()=>{const add=/[-+*/]$/.test(ce);ce=add?ce+(v<0?"":plain(v)):plain(v);cdone=!add;cdraw()};$("tape").append(b);while($("tape").children.length>50)$("tape").firstChild.remove();$("tape").scrollTop=1e6}
+function ckey(k){
+  if(/^[0-9.]$/.test(k)||k==="00"||k==="000"){if(cdone){ce="";cdone=false}
+    const n=ce.match(/[\d.]*$/)[0];if(ce.endsWith("%"))return;if(k==="."&&n.includes("."))return;if(n.length+k.length>13)return;if(/^0+$/.test(k)&&(n===""||n==="0")){if(n==="")ce+="0"}else ce=(n==="0"&&k!=="."?ce.slice(0,-1):ce)+(k==="."&&!n?"0.":k)}
+  else if("+-*/".includes(k)){cdone=false;if(!ce){if(k!=="-")ce="0"}ce=ce.replace(/[-+*/.]+$/,"");ce+=k}
+  else if(k==="%"){if(/\d$/.test(ce)){cdone=false;ce+="%"}}
+  else if(k==="="){const r=cval();if(!r.e&&ce&&!cdone){if(/[-+*/%]/.test(ce.slice(1)))tape(pretty(ce.replace(/[-+*/.]+$/,"")),r.v);ce=plain(r.v);cdone=true}}
+  else if(k==="BS"){if(cdone){ce="";cdone=false}else ce=ce.slice(0,-1)}
+  else if(k==="C"){ce="";cdone=false}
+  else if(k==="CE"){if(cdone){ce="";cdone=false}else ce=ce.replace(/[\d.%]+$/,"")}
+  else if(k==="税込"||k==="税抜"){const r=cval();if(r.e||!ce)return;const v=k==="税込"?taxIn(r.v):taxOut(r.v);tape(pretty(/[-+*/%]/.test(ce.slice(1))?plain(r.v):ce)+" "+k,v);ce=plain(v);cdone=true}
+  cdraw();
+}
+for(const[t,k,c]of[["C","C","op"],["CE","CE","op"],["⌫","BS","op"],["÷","/","op"],["7","7"],["8","8"],["9","9"],["×","*","op"],["4","4"],["5","5"],["6","6"],["−","-","op"],["1","1"],["2","2"],["3","3"],["+","+","op"],["0","0"],["000","000","t"],[".","."],["=","=","op"],["%","%","op"],["税込","税込","op t"],["税抜","税抜","op t w2"]]){const b=el("button",c||"",t);b.dataset.k=k;if(k==="BS")b.setAttribute("aria-label","1文字消す");b.onclick=()=>ckey(k);$("keys").append(b)}
+const typing=()=>{const a=document.activeElement;return a&&(a.tagName==="TEXTAREA"||a.tagName==="INPUT"&&!/checkbox|file|range/.test(a.type))&&!a.readOnly&&!a.disabled};
+function cmode(){const t=typing();$("calc").classList.toggle("off",t);$("ck").textContent=t?"入力欄を編集中です(Escで電卓に戻る)":"キーボードの数字は電卓に入ります"}
+addEventListener("focusin",cmode);addEventListener("focusout",()=>setTimeout(cmode));cmode();cdraw();
+// マウスで押したボタンに残ると、Enterで録音停止などが動いてしまうため外す
+addEventListener("click",e=>{const b=e.target.closest("button,summary,input[type=checkbox],input[type=range]");if(b&&e.detail>0)b.blur()});
+addEventListener("change",e=>{if(e.target.tagName==="SELECT"||e.target.type==="file")e.target.blur()});
+addEventListener("keydown",e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey)return;
+  if(typing()){if(e.key==="Escape"&&!e.isComposing)document.activeElement.blur();return}
+  const a=document.activeElement,onBtn=a&&/^(BUTTON|SELECT|A|SUMMARY)$/.test(a.tagName)||a&&/checkbox|file/.test(a.type||"");
+  let k=e.key.normalize("NFKC");if((k==="Process"||k==="Unidentified")&&!e.shiftKey){const m=e.code.match(/^(?:Digit|Numpad)(\d)$/);k=m?m[1]:({NumpadAdd:"+",NumpadSubtract:"-",NumpadMultiply:"*",NumpadDivide:"/",NumpadDecimal:".",NumpadEnter:"Enter"})[e.code]||k}
+  if(k==="Enter"&&onBtn&&e.code!=="NumpadEnter")return;
+  const m={Enter:"=","=":"=",Backspace:"BS",Escape:"C",Delete:"CE","×":"*","÷":"/"}[k]||(/^[0-9.+*/%-]$/.test(k)?k:null);
+  if(m){e.preventDefault();if(!(e.repeat&&m==="="))ckey(m)}
+});
+$("cpCalc").onclick=async()=>{const r=cval();if(r.e){say(r.e);return}say(await copy(plain(r.v))?"計算結果 "+pretty(plain(r.v))+" をコピーしました":"コピーできませんでした")};
+$("toPrice").onclick=()=>{const r=cval();if(r.e||!ce){say(r.e||"先に計算してください");return}ckey("=");price=plain(r.v);
+  if(R){inputs.price.value=price;setTag("price","ok");mark();say("見積金額に "+pretty(price)+" 円を入れました")}else say("見積金額 "+pretty(price)+" 円を控えました。抽出すると項目に入ります")};
+// ---- 会話の整理・採点の表示 ----
+const mem=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem("cx-"+k));if(v===null)localStorage.removeItem("cx-"+k);else localStorage.setItem("cx-"+k,JSON.stringify(v))}catch(e){return null}};
+let CFGT=mem("cfg")||PRESETS["引っ越し"],CFG=parseCfg(CFGT),SEG=null,AN=null,MET=null,man={},MODEL=mem("model"),GOAL=mem("goal")||{...TARGET};
+const goal=()=>MODEL?modelTarget(MODEL.m):GOAL,ms=s=>s>=60?Math.floor(s/60)+"分"+Math.round(s%60)+"秒":Math.round(s)+"秒";
+function talk(us,an){const tag={};an.want.forEach(x=>tag[x.i]="要望");an.ask.forEach(x=>tag[x.i]="質問");an.promise.forEach(x=>tag[x.i]="約束");
+  $("talk").replaceChildren(...us.map(u=>{const d=el("div","u "+(u.who==="c"?"c":""));d.id="u"+u.i;const s=el("span","",u.raw);if(tag[u.i])s.append(el("em","",tag[u.i]));d.append(el("b","",{c:"お客様",o:"自分","?":"―"}[u.who]),s);return d}))}
+function todo(an){
+  for(const x of[...an.tell,...an.confirm])if(man[x.label]!==undefined){x.ok=man[x.label];x.half=false}
+  const row=(tx,cls,label,i,fn)=>{const d=el("div","td"+(cls==="ok"?" done":""));let t;if(fn){t=el("button","tag "+cls,label);t.title="押すと切り替わります";t.onclick=fn}else t=el("span","tag "+cls,label);const b=el(i==null?"span":"button","",tx);if(i!=null)b.onclick=()=>show(i);d.append(t,b);return d};
+  const flip=x=>()=>{man[x.label]=!x.ok;x.ok=!x.ok;x.half=false;todo(an);if(MET)drawScore()};
+  const box=(h,rows,empty)=>{const d=el("div");d.append(el("h3","",h),...(rows.length?rows:[el("p","hint",empty)]));return d};
+  const top=box("お客様の要望と質問",[...an.want.map(x=>row(x.text,"none","要望",x.i)),...an.ask.map(x=>row(x.text,x.state==="ok"?"ok":"warn",{ok:"回答あり",hold:"折り返し",none:"未回答"}[x.state],x.i))],"まだありません");
+  const two=el("div","two"),st=x=>x.ok?["ok","済み"]:x.half?["warn","要確認"]:["none","まだ"];
+  const so=a=>[...a].sort((x,y)=>(x.ok?2:x.half?1:0)-(y.ok?2:y.half?1:0));
+  two.append(box("伝えること",so(an.tell).map(x=>row(x.label,...st(x),x.i,flip(x))),"ありません"),box("確認すること",so(an.confirm).map(x=>row(x.label,...st(x),x.i,flip(x))),"ありません"));
+  const a=[top,two];if(an.promise.length)a.push(box("自分が約束したこと",an.promise.map(x=>row(x.text,"warn","対応",x.i)),""));$("td").replaceChildren(...a);
+}
+function drawScore(){
+  if(!SEG||!SEG.length||!R){$("score").hidden=true;return}
+  MET=metrics(SEG,R.us);const s=score(MET,R.us,R.res,AN,goal());$("score").hidden=false;
+  const t=$("tot");t.replaceChildren();if(s.total==null)t.append("短すぎるため採点できません");else t.append(el("b","",s.total),"点(100点満点)");
+  $("items").replaceChildren(...s.items.map(x=>{const d=el("div","si"),b=el("span","bar"),i=el("i");i.style.width=(x.s||0)+"%";b.append(i);d.append(el("span","",x.n),el("strong","",x.s==null?"―":x.s),b,el("span","goal",x.s==null?"測れませんでした":x.shown+(x.goal?`(目標 ${x.goal})`:"")));if(x.s!=null&&x.s<90&&x.tip)d.append(el("span","tip",x.tip));return d}));
+  $("mi").textContent=MODEL?`お手本(${MODEL.d}に登録)の速さ・抑揚・間・割合を目標にしています。`:"上手な人の通話を文字起こしし、お手本に登録すると、その話し方が目標になります。";$("noModel").disabled=!MODEL;
+  const mx=Math.max(...(MET.topic||[]).map(x=>x[1]),1);$("times").replaceChildren(...(MET.topic||[]).map(([n,v])=>{const d=el("div","tm"),w=el("span"),i=el("i");i.style.width=v/mx*100+"%";w.append(i);d.append(el("span","",n),w,el("span","",ms(v)));return d}),el("p","hint",`通話 ${ms(MET.total)}${MET.rep?`、うち復唱と返事 ${ms(MET.rep)}`:""}${MET.cspeed?`。お客様の速さ ${Math.round(MET.cspeed)}文字/分`:""}`));
+  hist();return s;
+}
+function hist(){const h=mem("scores")||[];$("hist").textContent=h.length?h.slice(-10).map(x=>x.s).join(" → ")+(h.length>1?`(平均 ${Math.round(h.reduce((a,x)=>a+x.s,0)/h.length)}点、${h.length}回)`:""):"まだありません";$("noHist").disabled=!h.length}
+function live(text){const x=extract(text,$("base").value);AN=analyze(x.us,x.res,CFG);talk(x.us,AN);todo(AN);const t=$("talk");t.scrollTop=1e6}
+$("asModel").onclick=()=>{if(MET.speed==null&&MET.sd==null){$("mi").textContent="短すぎるため、お手本にできません。";return}const{speed,sd,share,gap}=MET;MODEL={d:iso(new Date()),m:{speed,sd,share,gap}};mem("model",MODEL);drawScore();goals()};
+$("noModel").onclick=()=>{MODEL=null;mem("model",null);drawScore();goals()};$("noHist").onclick=()=>{mem("scores",null);hist()};
+function goals(){const g=goal();$("tg").replaceChildren(...[["lo","速さの下限(文字/分)",10],["hi","速さの上限(文字/分)",10],["slo","話す割合の下限(%)",5],["shi","話す割合の上限(%)",5],["sd","抑揚",.1],["gap","返事までの秒数",.1]].map(([k,l,s])=>{const b=el("label","",l),i=el("input");i.type="number";i.step=s;i.min=0;i.value=Math.round(g[k]*10)/10;i.disabled=!!MODEL;i.onchange=()=>{const v=parseFloat(i.value),n={...GOAL,[k]:v};if(!(v>0)||n.lo>=n.hi||n.slo>=n.shi||n.sd<=.4){i.value=GOAL[k];return}GOAL=n;mem("goal",n);drawScore()};b.append(i);return b}),...(MODEL?[el("p","hint","お手本の登録中は変更できません。")]:[]))}
+$("tgr").onclick=()=>{GOAL={...TARGET};mem("goal",null);goals();drawScore()};goals();
+$("cfg").value=CFGT;for(const n in PRESETS)$("preset").append(el("option","",n));
+$("preset").onchange=()=>{if($("preset").value){$("cfg").value=PRESETS[$("preset").value];$("cfgm").textContent="「この内容で使う」を押すと切り替わります。";$("preset").value=""}};
+$("cfgs").onclick=()=>{const c=parseCfg($("cfg").value);if(c.bad.length){$("cfgm").textContent="保存していません。"+c.bad.join("。");return}CFGT=$("cfg").value;CFG=c;man={};mem("cfg",CFGT);$("cfgm").textContent="保存しました。";if(R){AN=analyze(R.us,R.res,CFG);talk(R.us,AN);todo(AN);drawScore()}};
+function setTag(k,s){R.res[k].status=s;const t=$("t-"+k);t.className="tag "+s;t.textContent={ok:"確認済み",warn:"要確認",none:"未取得"}[s];$("f-"+k).classList.toggle("warn",s==="warn");$("c-"+k).hidden=s!=="warn"}
+const segText=l=>(l||[]).map(x=>(x.who?x.who+": ":"")+x.text).join("\n");
+function run(){
+  if(!$("src").value.trim()){say("文字起こしの文章を入れてください");return}
+  if(!$("base").value){say("通話日を入れてください");return}
+  R=extract($("src").value,$("base").value);cur=0;say("");
+  AN=analyze(R.us,R.res,CFG);talk(R.us,AN);todo(AN);
+  $("out").replaceChildren(...FIELDS.map(([k])=>{
+    const r=R.res[k],d=el("div","f");d.id="f-"+k;
+    const l=el("label","n",r.label);l.htmlFor="i-"+k;l.style.color="inherit";
+    const inp=el("input");inp.id="i-"+k;inp.value=fmt(k,r.value,opt());inputs[k]=inp;
+    inp.onfocus=()=>r.src!=null&&show(r.src);inp.oninput=()=>{setTag(k,inp.value.trim()?"warn":"none");mark()};
+    const b=el("div","b"),c=el("button","","コピー");c.onclick=()=>copyF(k);c.setAttribute("aria-label",r.label+"をコピー");
+    b.append(c);
+    const n=el("div","d"),t=el("span","tag");t.id="t-"+k;n.append(t);
+    const ck=el("button","","確認した");ck.id="c-"+k;ck.onclick=()=>setTag(k,"ok");n.append(ck);
+    if(r.src!=null){const s=el("button","","元の発言");s.onclick=()=>show(r.src);n.append(s)}
+    if(r.notes.length)n.append(el("span","",r.notes.join("。")+"。"));
+    r.alts.slice(0,3).forEach(a=>{const x=el("button","","候補: "+fmt(k,a,opt()));x.onclick=()=>{inp.value=fmt(k,a,opt());setTag(k,"warn");mark()};n.append(x)});
+    d.append(l,inp,b,n);return d}));
+  FIELDS.forEach(([k])=>setTag(k,R.res[k].status));
+  if(price){inputs.price.value=price;setTag("price","ok")}
+  inputs.price.addEventListener("input",()=>price=inputs.price.value.trim());mark();
+  if(SEG&&segText(SEG)!==$("src").value)SEG=null;drawScore();
+}
+$("run").onclick=run;
+$("sample").onchange=e=>{if(e.target.value!==""){$("src").value=SAMPLES[e.target.value][1];run()}};
+$("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;const b=await f.arrayBuffer();let t;try{t=new TextDecoder("utf-8",{fatal:true}).decode(b)}catch(x){t=new TextDecoder("shift_jis").decode(b)}$("src").value=t;e.target.value="";run()};
+$("clear").onclick=()=>{$("src").value="";$("sample").value="";$("talk").replaceChildren();$("out").replaceChildren();R=null;SEG=null;AN=null;MET=null;man={};$("td").replaceChildren();$("score").hidden=true;cur=0;price="";ce="";cdone=false;$("tape").replaceChildren();cdraw();$("next").textContent="次の項目をコピー";say("消去しました")};
+$("next").onclick=()=>{if(!R){say("先に抽出してください");return}const k=nextKey();if(k)copyF(k);else{cur=0;mark()}};
+$("all").onclick=async()=>{if(!R){say("先に抽出してください");return}
+  const t=FIELDS.map(([k])=>`${R.res[k].label}: ${inputs[k].value.trim()||"未確認"}`).join("\r\n"),n=FIELDS.filter(([k])=>R.res[k].status==="warn").length;
+  say(await copy(t)?`全項目をコピーしました${n?`(要確認が${n}件あります)`:""}`:"コピーできませんでした")};
+
+// ---- 録音(denwa-memo.bat から開いたときだけ表示) ----
+if(location.protocol==="http:"){
+  const K=new URLSearchParams(location.search).get("k")||"";let st="idle",tm=null,fails=0;$("rec").hidden=false;
+  const api=async(p,b)=>{const r=await fetch("/api/"+p,{method:b===undefined?"GET":"POST",headers:{"X-Key":K},body:b});const j=await r.json();if(!r.ok)throw new Error(j.error||"エラーが起きました");return j};
+  const warn=t=>$("rw").textContent=t||"",mmss=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+  const keep=(k,v)=>{try{if(v===undefined)return localStorage.getItem("cx-"+k);localStorage.setItem("cx-"+k,v)}catch(e){}};
+  let devOK=false,redoing=false;
+  const TH=[0,.4,.25,.15,.1,.05],S=Object.assign({th:4,sil:.6,keep:false},mem("rec")||{});
+  const sset=async()=>{$("thv").textContent=["","低い","やや低い","ふつう","高い(標準)","とても高い"][S.th];$("silv").textContent=S.sil.toFixed(1)+"秒";mem("rec",S);try{await api("settings",JSON.stringify({th:TH[S.th],sil:S.sil,keep:S.keep}))}catch(e){warn(e.message)}};
+  $("th").value=S.th;$("sil").value=S.sil;$("keep").checked=S.keep;$("th").onchange=()=>{S.th=+$("th").value;sset()};$("sil").onchange=()=>{S.sil=+$("sil").value;sset()};$("keep").onchange=()=>{S.keep=$("keep").checked;sset()};
+  $("redo").onclick=()=>act(()=>{redoing=true;return api("redo","")});$("note").hidden=false;
+  $("note").onclick=async()=>{if(!R){say("先に抽出してください");return}
+    const w=[],sec=(t,a)=>{if(a.length)w.push("",`■ ${t}`,...a)},ln=x=>`・${x.text}`;w.push(`通話日: ${$("base").value}`,...FIELDS.map(([k])=>`${R.res[k].label}: ${inputs[k].value.trim()||"未確認"}${R.res[k].status==="warn"?"(要確認)":""}`));
+    sec("お客様の要望",AN.want.map(ln));sec("お客様の質問",AN.ask.map(x=>ln(x)+(x.state==="ok"?"":"(未回答)")));sec("自分が約束したこと",AN.promise.map(ln));sec("まだ伝えていないこと",AN.tell.filter(x=>!x.ok).map(x=>"・"+x.label));sec("まだ確認していないこと",AN.confirm.filter(x=>!x.ok).map(x=>"・"+x.label+(x.half?"(もう一度)":"")));sec("会話",R.us.map(u=>`${{c:"お客様",o:"自分","?":"―"}[u.who]}: ${u.raw}`));
+    try{const j=await api("note",w.join("\r\n"));say("記録を保存しました("+j.path+")")}catch(e){say(e.message)}};
+  async function dev(){try{const d=await api("devices");for(const[k,l,def]of[["spk",d.spk,d.dspk],["mic",d.mic,d.dmic]]){
+      $(k).replaceChildren(...l.map(x=>{const o=el("option","",x.name);o.value=x.id;return o}));
+      const w=l.find(x=>x.name===keep(k))||l.find(x=>x.id===def);if(w)$(k).value=w.id;$(k).onchange=()=>keep(k,$(k).selectedOptions[0].textContent)}
+      devOK=!!(d.spk.length&&d.mic.length);if(!devOK)warn("録音に使える機器が見つかりません")}catch(e){warn(e.message)}}
+  function ui(s){
+    const was=st;st=s.state;const rec=st==="rec",work=st==="work";
+    $("go").textContent=rec?"録音を終える":"録音を始める";$("go").className=rec?"stop":"main";$("go").disabled=work||!s.ready||(!rec&&!devOK);
+    for(const i of["spk","mic","save","wav","clear","sample","file","run"])$(i).disabled=rec||work;$("src").readOnly=rec||work;
+    for(const k of["spk","mic"])$("l"+k).style.width=rec&&s.levels[k]?Math.min(100,Math.sqrt(s.levels[k][0])*100)+"%":"0";
+    $("rs").textContent=rec?"録音中 "+mmss(s.secs):work?"文字起こし中":!s.ready?(s.error?"使えません":"準備しています"):st==="done"?`完了(${mmss(s.secs)}の音声を${s.busy}秒で処理${s.saved?"、保存先 "+s.saved:""})`:"待機中";
+    if(s.error)warn(s.error);else if(rec)warn(s.secs>8&&s.levels.spk&&s.levels.spk[1]<.003?"お客様の声が入っていません。機器の選択を確認してください":s.secs>8&&s.levels.mic&&s.levels.mic[1]<.003?"自分の声が入っていません。マイクの選択を確認してください":"");
+    if(rec||work||(st==="done"&&was!=="done")){const t=segText(s.lines);if($("src").value!==t){$("src").value=t;$("src").scrollTop=1e6;if(rec&&t)live(t)}}
+    if(st==="done"&&was!=="done"&&!s.error){SEG=s.lines;if($("src").value){run();const q=drawScore();if(q&&q.total!=null&&!redoing){const h=mem("scores")||[];h.push({d:iso(new Date()),s:q.total});mem("scores",h.slice(-200));hist()}}else say("声を聞き取れませんでした");redoing=false}
+    $("redo").disabled=rec||work||!s.kept;
+  }
+  async function poll(){clearTimeout(tm);try{ui(await api("state"));if(fails){fails=0;warn("")}}catch(e){if(++fails>2){$("rs").textContent="停止しています";$("go").disabled=true;warn(/無効/.test(e.message)?e.message:"電話メモが動いていません。denwa-memo.bat を開き直してください");return}}
+    tm=setTimeout(poll,st==="rec"||st==="work"?500:1500)}
+  const act=async f=>{warn("");$("go").disabled=true;try{ui(await f())}catch(e){warn(e.message);$("go").disabled=false}poll()};
+  $("go").onclick=()=>act(()=>{if(st==="rec")return api("stop","");
+    if(($("src").value.trim()||price||ce)&&!confirm("今の文字起こしと抽出結果、電卓の内容を消して、新しく録音しますか?"))return api("state");
+    $("clear").onclick();const n=new Date();$("base").value=iso(n);say("");return api("start",JSON.stringify({spk:$("spk").value,mic:$("mic").value,save:$("save").checked}))});
+  $("wav").onchange=e=>{const f=e.target.files[0];if(!f)return;act(async()=>{const r=await api("file",f);e.target.value="";return r});e.target.value=""};
+  $("quit").onclick=async()=>{try{await api("quit","");clearTimeout(tm);$("rs").textContent="終了しました。この画面を閉じてください";$("go").disabled=true}catch(e){warn(e.message)}};
+  const oldClear=$("clear").onclick;$("clear").onclick=()=>{oldClear();api("clear","").catch(()=>{})};
+  addEventListener("beforeunload",e=>{if(st==="rec")e.preventDefault()});
+  const la=fetch("/jusho.txt",{headers:{"X-Key":K}}).then(r=>{if(!r.ok)throw 0;return r.text()}).then(loadAddr).catch(()=>warn("住所データを読めませんでした。住所の照合なしで動きます"));
+  Promise.all([dev(),la,sset()]).then(poll);
+}else for(const i of["th","sil","keep"])$(i).disabled=true;
+</script>
+</body>
+</html>

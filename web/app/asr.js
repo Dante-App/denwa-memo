@@ -1,0 +1,88 @@
+// 音声認識の係(別スレッド)。音はこの中だけで扱い、どこへも送らない
+import*as ort from"./ort/ort.wasm.min.mjs";
+import{features}from"./feat.js";import{Calls}from"./calls.js";import{SR,PRE,POST,quietSplit,floorOf,pitchSd,Gate}from"./seg.js";
+ort.env.wasm.wasmPaths=new URL("./ort/",import.meta.url).href;ort.env.logLevel="error";
+let rec=null,vad=null,TOK=[],cfg={th:.1,sil:.6,keep:false},rule=null,S=null,kept=null,busyMs=0;
+const post=(type,o={})=>postMessage({type,...o}),hex=b=>[...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,"0")).join("");
+// ---- モデルの準備 ----
+async function part(cache,base,p,onByte){
+  const url=base+p.f;let r=cache&&await cache.match(url).catch(()=>null),b;
+  if(r){b=await r.arrayBuffer();if(b.byteLength===p.n)return b;await cache.delete(url)}
+  for(let k=0;;k++)try{
+    r=await fetch(url);if(!r.ok)throw new Error("音声認識のデータを受け取れません("+r.status+")");
+    const rd=r.body.getReader(),a=new Uint8Array(p.n);let n=0;for(;;){const{done,value}=await rd.read();if(done)break;if(n+value.length>p.n)throw new Error("音声認識のデータが壊れています");a.set(value,n);n+=value.length;onByte(value.length)}
+    if(n!==p.n||hex(await crypto.subtle.digest("SHA-256",a))!==p.h){onByte(-n);throw new Error("音声認識のデータが壊れています")}
+    if(cache)await cache.put(url,new Response(a)).catch(()=>{});return a.buffer
+  }catch(e){if(k>=2)throw e;await new Promise(s=>setTimeout(s,1500*(k+1)))}}
+async function load(threads){
+  const base=new URL("./model/",import.meta.url).href,man=await(await fetch(base+"manifest.json",{cache:"no-cache"})).json(),name="denwa-model-"+man.version,cache=self.caches?await caches.open(name).catch(()=>null):null;
+  if(self.caches)for(const k of await caches.keys().catch(()=>[]))if(k.startsWith("denwa-model-")&&k!==name)await caches.delete(k);
+  const all=man.files.flatMap(f=>f.parts).reduce((s,p)=>s+p.n,0);let got=0,t=0;const tell=n=>{got+=n;const c=Date.now();if(c-t>200){t=c;post("load",{got,all})}},F={};
+  for(const f of man.files){const o=new Uint8Array(f.size);let at=0;
+    for(const p of f.parts){const b=await part(cache,base,p,tell),rd=new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip")).getReader();for(;;){const{done,value}=await rd.read();if(done)break;o.set(value,at);at+=value.length}}
+    if(at!==f.size)throw new Error("音声認識のデータが足りません");F[f.name]=o}
+  post("load",{got:all,all,build:true});
+  ort.env.wasm.numThreads=self.crossOriginIsolated?threads:1;TOK=new TextDecoder().decode(F["tokens.txt"]).split("\n").map(l=>l.replace(/ \d+$/,""));
+  vad=await ort.InferenceSession.create(F["silero_vad.onnx"],{executionProviders:["wasm"]});
+  rec=await ort.InferenceSession.create(F["model.int8.onnx"],{executionProviders:["wasm"],externalData:[{path:"model.int8.weights",data:F["model.int8.weights"]}]});
+  post("ready",{threads:ort.env.wasm.numThreads})}
+async function text(x){
+  let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));if(pk<.003)return"";const g=Math.min(20,.7/pk),y=new Float32Array(x.length+SR/4);for(let i=0;i<x.length;i++)y[i]=x[i]*g;
+  const f=features(y),r=await rec.run({audio_signal:new ort.Tensor("float32",f.data,[1,80,f.T]),length:new ort.Tensor("int64",BigInt64Array.of(BigInt(f.T)),[1])}),L=r.logprobs,V=L.dims[2],d=L.data;let pr=-1,s="";
+  for(let i=0;i<L.dims[1];i++){let m=0;for(let v=1;v<V;v++)if(d[i*V+v]>d[i*V+m])m=v;if(m!==pr&&m!==V-1)s+=TOK[m];pr=m}
+  L.dispose();return s.replace(/▁/g," ").trim()}
+// ---- 1人分の音 ----
+class Lane{
+  constructor(who){this.who=who;this.chunks=[];this.base=0;this.n=0;this.at=0;this.end=0;this.gate=new Gate();this.h=new Float32Array(128);this.c=new Float32Array(128)}
+  push(i16){this.chunks.push(i16);this.n+=i16.length}
+  get(a,b){a=Math.max(a,this.base);b=Math.min(b,this.n);const o=new Float32Array(Math.max(0,b-a));let p=this.base;for(const c of this.chunks){if(p+c.length>a&&p<b)for(let i=Math.max(0,a-p);i<c.length&&p+i<b;i++)o[p+i-a]=c[i]/32768;p+=c.length;if(p>=b)break}return o}
+  drop(to){while(this.chunks.length&&this.base+this.chunks[0].length<=to)this.base+=this.chunks.shift().length}
+  async step(max){ // 声の有無を調べる
+    const out=[];for(let k=0;k<max&&this.at+512<=this.n;k++){const x=this.get(this.at,this.at+512);let r;
+      if(x.every(v=>Math.abs(v)<2e-4)){r=0}else{const o=await vad.run({x:new ort.Tensor("float32",x,[1,512]),h:new ort.Tensor("float32",this.h,[2,1,64]),c:new ort.Tensor("float32",this.c,[2,1,64])});this.h=o.new_h.data.slice();this.c=o.new_c.data.slice();r=o.prob.data[0]}
+      const s=this.gate.push(r,this.at,cfg);this.at+=512;if(s)out.push(...this.cut(s))}
+    return out}
+  cut([s,e]){const z=this.get(s,e),fl=floorOf(this.get(s-20*SR,e)),out=[];
+    for(const[u,w]of quietSplit(z,fl,cfg.sil)){const a=Math.max(this.end,s+u-PRE*SR),b=Math.min(this.n,s+w+POST*SR);this.end=s+w;out.push({who:this.who,t:(s+u)/SR,d:(w-u)/SR,x:this.get(a,b)})}return out}
+  flush(){const s=this.gate.flush(this.n);return s?this.cut(s):[]}
+}
+// ---- 待ち受け ----
+const line=(q,tx)=>({t:Math.round(q.t*100)/100,d:Math.round(q.d*100)/100,who:q.who,text:tx,sd:q.who==="客"?null:pitchSd(q.x)});
+class Session{
+  constructor(live,whos,single){this.live=live;this.single=single;this.lanes=whos.map(w=>new Lane(w));this.q=[];this.stop=false;this.lv=[0,0];this.lt=0;this.first={};
+    this.calls=new Calls(c=>{if(cfg.keep){this.first[c.id]??=Math.max(0,(c.lines[0].t-1)*SR);if(!c.live)kept={id:c.id,from:this.first[c.id],pcm:this.lanes.map(l=>[l.who,Int16Array.from(l.get(this.first[c.id],l.n),v=>v*32768)])}}post("call",{...c,file:!live,kept:!c.live&&cfg.keep})},rule);this.out=[]}
+  feed(a){a.forEach((c,i)=>{this.lanes[i].push(c);let m=0;for(const v of c)m=Math.max(m,Math.abs(v));this.lv[i]=Math.max(this.lv[i],m/32768)});this.wake?.()}
+  async one(q){const c=performance.now(),t=await text(q.x);busyMs+=performance.now()-c;return t}
+  async pump(){ // たまった発言を1つだけ文字にする
+    const now=Math.max(...this.lanes.map(l=>l.at))/SR;this.q.sort((a,b)=>a.t-b.t);
+    if(this.single){const q=this.q.shift();if(!q)return false;const t=await this.one(q);if(t)this.out.push(line(q,t));return true}
+    if(!this.calls.active){ // お客様の声が出るまで、自分の声は文字にしない
+      const i=this.q.findIndex(q=>q.who==="客");if(i<0){this.q=this.q.filter(q=>now-q.t-q.d<30);return false}
+      const q=this.q[i];q.tx??=await this.one(q);if(!q.tx){this.q.splice(i,1);return true}
+      this.q=this.q.filter(x=>x.t+x.d>q.t-30)}
+    const q=this.q.shift();if(!q)return false;const t=q.tx??await this.one(q);if(t)this.calls.add(line(q,t));return true}
+  async run(){
+    for(;;){let more=false;const last=this.stop;
+      for(const l of this.lanes){this.q.push(...await l.step(200));if(l.at+512<=l.n)more=true}
+      if(last&&!more)for(const l of this.lanes)this.q.push(...l.flush());
+      const did=await this.pump(),now=Math.min(...this.lanes.map(l=>l.at))/SR,talk=this.lanes.some(l=>l.gate.on);
+      if(!this.single)this.calls.tick(now,talk||this.q.length>0||more);
+      if(this.live&&Date.now()-this.lt>150){this.lt=Date.now();post("level",{lv:this.lv,active:this.calls.active&&this.calls.c.shown,wait:this.q.length,lag:Math.round((this.lanes[0].n-this.lanes[0].at)/SR)});this.lv=[0,0]}
+      const from=this.calls.active&&cfg.keep?(this.first[this.calls.c.id]??Infinity):Infinity;
+      for(const l of this.lanes)l.drop(Math.min(from,(l.gate.on?l.gate.a:l.at)-25*SR));
+      if(last&&!more&&!did&&!this.q.some(q=>this.calls.active||this.single||q.who==="客"))break;
+      if(!more&&!did)await new Promise(r=>{this.wake=r;if(this.stop)r();setTimeout(r,500)})}
+    if(!this.single)this.calls.finish()}
+}
+const fail=e=>{console.error(e);post("error",{text:e.message||String(e)})};
+async function offline(chs,single){const s=new Session(false,chs.map(c=>c[0]),single);chs.forEach(([,p],i)=>s.lanes[i].push(p));s.stop=true;busyMs=0;await s.run();return s}
+let work=Promise.resolve();const job=f=>work=work.then(f).catch(fail);
+onmessage=e=>{const m=e.data;
+  if(m.type==="init")job(()=>load(m.threads));
+  else if(m.type==="cfg"){cfg={...cfg,...m.cfg};if(m.rule){rule=m.rule;S?.calls.rule(rule)}if(!cfg.keep)kept=null}
+  else if(m.type==="start")job(async()=>{S=new Session(true,["客","自"]);m.port.onmessage=v=>S?.feed(v.data);post("started");await S.run();S=null;m.port.close();post("stopped")});
+  else if(m.type==="stop"){if(S){S.stop=true;S.wake?.()}}
+  else if(m.type==="cut")S?.calls.finish();
+  else if(m.type==="file")job(async()=>{const one=m.ch.length===1,s=await offline(m.ch,one);if(one)post("call",{id:1,live:false,file:true,lines:s.out.sort((a,b)=>a.t-b.t)});post("filed",{secs:m.ch[0][1].length/SR,busy:busyMs/1000,n:one?+!!s.out.length:s.calls.id})});
+  else if(m.type==="redo")job(async()=>{if(!kept){post("redone",{lines:null});return}const o=[];for(const[w,p]of kept.pcm){const s=await offline([[w,p]],true);o.push(...s.out)}o.forEach(l=>l.t=Math.round((l.t+kept.from/SR)*100)/100);post("redone",{id:kept.id,lines:o.sort((a,b)=>a.t-b.t),busy:busyMs/1000})});
+};

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>電話メモの利用条件</title>
+<meta name="claude:search" content="無料ソフト「電話メモ」の利用条件と、使用している部品のライセンスの一覧を載せた文書ページ。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav><b>電話メモ</b><a href="index.html">トップへ戻る</a></nav>
+<main class="band"><div class="doc">
+<h1>利用条件と使用部品</h1>
+<h2>利用条件</h2>
+<ul class="list">
+<li>無料です。仕事でも使えます。</li>
+<li>改変したものや、そのままの再配布はご遠慮ください。紹介するときは、このサイトへのリンクをお使いください。同梱の部品には、それぞれのライセンスが優先します。</li>
+<li>試作版です。文字起こし、書き出した項目、採点の正しさは保証しません。必ず人が確かめてから使ってください。</li>
+<li>通話の録音とお客様の情報の扱いは、使う人の責任で、法令と会社の決まりに従ってください。</li>
+<li>使ったことで生じた損害について、運営者は法令で認められる範囲で責任を負いません。</li>
+</ul>
+<h2>使用部品</h2>
+<table>
+<tr><th>音声認識</th><td><a href="https://huggingface.co/nvidia/parakeet-tdt_ctc-0.6b-ja">NVIDIA Parakeet TDT-CTC 0.6B Japanese</a>(<a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>)。軽量版に変換されたもの</td></tr>
+<tr><th>認識の実行</th><td><a href="https://github.com/k2-fsa/sherpa-onnx">sherpa-onnx</a>(Apache 2.0。変換済みモデルの配布元)、<a href="https://github.com/microsoft/onnxruntime">ONNX Runtime Web</a>(MIT)</td></tr>
+<tr><th>声の検出</th><td><a href="https://github.com/snakers4/silero-vad">Silero VAD</a>(MIT)</td></tr>
+<tr><th>住所データ</th><td>日本郵便の郵便番号データを、posuto(MIT)から変換</td></tr>
+</table>
+<p>ライセンスの全文は<a href="LICENSES.txt">LICENSES.txt</a>にあります。</p>
+</div></main>
+<footer><div class="in"><span>電話メモ / 運営: <span data-v="owner">準備中</span></span><a href="terms.html">利用条件と使用部品</a><a href="privacy.html">プライバシーポリシー</a></div></footer>
+<script src="site.js"></script>
+</body>
+</html>

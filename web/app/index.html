@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>電話メモ</title>
+<style>
+:root{color-scheme:light;--ink:#1d2733;--sub:#566373;--line:#d3dae2;--bg:#eef1f5;--card:#fff;--main:#1f5f8b;--ok:#1c6b45;--okbg:#e3f3ea;--warn:#855000;--warnbg:#fff1d2;--none:#5a6572;--nonebg:#e8ecf0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Yu Gothic UI","Meiryo","Hiragino Sans","Noto Sans JP",sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
+h1{font-size:19px;margin:0}h2{font-size:16px;margin:0}
+header p{margin:0;color:var(--sub);font-size:13px}
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr) 264px;gap:16px;padding:16px 20px;max-width:1700px;margin:auto;align-items:start}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+textarea{width:100%;height:230px;font:inherit;border:1px solid #9aa7b5;border-radius:6px;padding:8px;resize:vertical}
+button,select,input,.file{font:inherit;border:1px solid #9aa7b5;border-radius:6px;background:#fff;color:var(--ink);padding:5px 10px}
+button,.file{cursor:pointer}button:hover,.file:hover{background:#eef4f9}
+button.main{background:var(--main);border-color:var(--main);color:#fff;font-weight:600}button.main:hover{background:#174c70}
+:focus-visible,.file:focus-within{outline:3px solid #7db4dc;outline-offset:1px}
+.file input{position:absolute;opacity:0;width:1px;height:1px;padding:0}
+label{font-size:13px;color:var(--sub)}
+#talk{max-height:46vh;overflow:auto;border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+.u{display:grid;grid-template-columns:3.2em 1fr;gap:6px;padding:4px 6px;border-radius:5px}
+.u b{font-size:12px;color:var(--sub);font-weight:600;padding-top:2px}
+.u.c b{color:var(--main)}.u.hit{background:#ffe9a8}
+.f{display:grid;grid-template-columns:9.5em minmax(0,1fr) auto;gap:4px 10px;padding:9px 6px;border-top:1px solid var(--line);align-items:center}
+.f.next{box-shadow:inset 4px 0 var(--main)}
+.f .n{font-weight:600;font-size:14px}
+.f input{width:100%}
+.f.warn input{border-color:#c98a1b;background:#fffaf0}
+.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:4px;padding:0 6px}
+.tag.ok{color:var(--ok);background:var(--okbg)}.tag.warn{color:var(--warn);background:var(--warnbg)}.tag.none{color:var(--none);background:var(--nonebg)}
+.d{grid-column:2/4;font-size:13px;color:var(--sub);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.d button{font-size:12px;padding:1px 7px}
+.b{display:flex;gap:6px}
+#rec{max-width:1660px;margin:16px auto 0;width:calc(100% - 40px)}#rec[hidden]{display:none}
+#rec select{max-width:19em}.meter{display:inline-block;width:90px;height:10px;border:1px solid #9aa7b5;border-radius:5px;overflow:hidden;background:#fff;vertical-align:middle}.meter i{display:block;height:100%;width:0;background:#2c8a5b}
+button:disabled{opacity:.5;cursor:default}button.stop{background:#a32a2a;border-color:#a32a2a;color:#fff;font-weight:600}button.stop:hover{background:#7f1f1f}
+#rs{font-size:14px;font-weight:600}#rw{color:var(--warn);font-size:13px;font-weight:600}
+.col{display:grid;gap:16px;min-width:0}h3{font-size:14px;margin:10px 0 4px}.hint{font-size:13px;color:var(--sub);margin:4px 0}
+.full{max-width:1660px;width:calc(100% - 40px);margin:0 auto 16px;display:block}.full[hidden]{display:none}details.full{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}summary{cursor:pointer;font-weight:600}
+.sg{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:6px 28px}#set .sg{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}#set p{margin:6px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}#set input[type=range]{padding:0;width:150px}#tg label{display:inline-flex;gap:6px;align-items:center;margin:3px 12px 3px 0}#tg input{width:76px;padding:3px 6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}.td{display:flex;gap:6px;align-items:baseline;font-size:14px;padding:2px 0}.td button{border:0;background:none;padding:0;text-align:left;font-size:14px;color:inherit;overflow-wrap:anywhere}.td button:hover{text-decoration:underline}.td .tag{flex:none}.td.done{color:var(--sub)}
+#tot{font-size:15px}#tot b{font-size:40px;line-height:1.1;margin-right:4px}.si{display:grid;grid-template-columns:9em 3em minmax(60px,1fr) minmax(0,13em);gap:2px 10px;align-items:center;font-size:14px;padding:4px 0;border-top:1px solid var(--line)}.si .bar{height:9px;background:var(--nonebg);border-radius:5px;overflow:hidden}.si .bar i{display:block;height:100%;background:var(--main)}.si .tip{grid-column:1/5;color:var(--sub);font-size:13px}
+.tm{display:grid;grid-template-columns:8em minmax(40px,1fr) 4em;gap:8px;font-size:14px;align-items:center}.tm i{display:block;height:9px;background:var(--main);border-radius:5px}.u em{font-style:normal;font-size:12px;font-weight:600;color:var(--warn);background:var(--warnbg);border-radius:4px;padding:0 5px;margin-left:6px}
+#hist{font-size:14px;margin-bottom:6px;font-variant-numeric:tabular-nums}
+#msg{min-height:1.6em;font-size:13px;color:var(--ok);font-weight:600}
+#calc{position:sticky;top:12px}#calc.off{opacity:.75}
+#ck{font-size:12px;font-weight:600;color:var(--ok);margin:4px 0}#calc.off #ck{color:var(--warn)}
+#tape{height:132px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:4px;font-size:13px;display:flex;flex-direction:column}
+#tape button{border:0;padding:2px 4px;text-align:right;font-size:13px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#ex{min-height:1.6em;text-align:right;font-size:14px;color:var(--sub);overflow-wrap:anywhere;margin-top:6px}
+#rv{text-align:right;font-size:27px;font-weight:700;line-height:1.3;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;margin-bottom:6px}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.keys button{padding:7px 0;font-size:16px}.keys .op{background:#e8f0f6}.keys .w2{grid-column:span 2}.keys .t{font-size:13px}
+#calc .wide{width:100%;margin-top:6px}
+@media(max-width:1180px){main{grid-template-columns:minmax(0,1fr) 230px}#calc{grid-column:2;grid-row:1/3}main>:not(#calc){grid-column:1}#talk{max-height:24vh}textarea{height:150px}}
+@media(max-width:640px){main{grid-template-columns:minmax(0,1fr);padding:12px}#calc{grid-column:1;grid-row:auto;position:static}.sg,#set .sg,.two{grid-template-columns:minmax(0,1fr)}.si{grid-template-columns:8em 2.5em 1fr}.si .goal{grid-column:1/4}.si .tip{grid-column:1/4}.full{width:calc(100% - 24px)}.f{grid-template-columns:minmax(0,1fr) auto}.f .n{grid-column:1/3}.d{grid-column:1/3}}
+#calls{max-width:1660px;width:calc(100% - 40px);margin:16px auto 0}#cl{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#cl button{text-align:left;line-height:1.4;padding:7px 12px;font-size:14px}#cl button b{display:block;font-size:15px}#cl .on{border:2px solid var(--main);background:#eaf3f9;padding:6px 11px}#cl .live{border-color:#a32a2a}#cl .live i{color:#a32a2a;font-weight:700}#cl i{font-style:normal}#cl .fin{color:var(--sub)}
+#next2{background:var(--warnbg);border:1px solid #c98a1b;border-radius:6px;padding:8px 12px;margin-top:10px;font-weight:600}#next2[hidden]{display:none}
+#who{font-weight:700;font-size:16px;background:#eaf3f9;border-left:5px solid var(--main);padding:6px 12px;margin:8px 0;overflow-wrap:anywhere}
+#prep progress{width:min(420px,100%);height:14px}#prep[hidden],#ctl[hidden]{display:none}header a{color:var(--main);font-size:13px;margin-left:auto}
+.u .cutb{display:none;font-size:12px;padding:0 7px;margin-left:8px}.u:hover .cutb,.u:focus-within .cutb,.u.hit .cutb{display:inline-block}
+@media(max-width:640px){#calls{width:calc(100% - 24px)}}
+</style>
+</head>
+<body>
+<header><h1>電話メモ</h1><p>ブラウザ版 試作0.2。音声と文字はこのPCの外へ送信されません。画面を閉じると消えます。</p><a href="../index.html" target="_blank" rel="noopener">使い方</a></header>
+<section id="rec">
+  <div id="prep" hidden><div class="row" style="margin-top:0"><button class="main" id="pb">音声認識の準備をする</button><span id="pt" role="status">最初に1回だけ、音声認識のデータ(約480MB)を受け取ります。</span></div><progress id="pg" value="0" max="1" aria-label="準備の進み具合"></progress></div>
+  <div id="ctl" hidden><div class="row" style="margin-top:0"><button class="main" id="go" disabled>待ち受けを始める</button><button id="cut" disabled>ここで通話を区切る</button><span id="rs" role="status"></span><span id="rt" class="hint"></span><span id="rw" role="alert"></span></div>
+  <div class="row"><label>お客様の声 <select id="spk"></select></label><span class="meter" aria-hidden="true"><i id="lspk"></i></span>
+  <label>自分のマイク <select id="mic"></select></label><span class="meter" aria-hidden="true"><i id="lmic"></i></span>
+  <label class="file">録音ファイルを文字起こし<input type="file" id="wav" accept="audio/*"></label></div>
+  <p class="hint">始めるときに共有の画面が出ます。「画面全体」を選び、「システム音声も共有」に印を付けてください。画面の映像は使いません。</p></div>
+</section>
+<section id="calls"><div class="row" style="margin:0"><h2>通話の一覧</h2><button id="done">入力済みにする</button><button id="join">前の通話とつなげる</button><button id="wipe">入力済みを消す</button></div><div id="cl"></div>
+  <div id="next2" hidden><span id="nx"></span> <button class="main" id="goLive">通話中の画面へ</button></div></section>
+<main>
+<section>
+  <h2>通話の文字起こし</h2>
+  <div class="row"><label>見本 <select id="sample"><option value="">選んでください</option></select></label>
+  <label class="file">テキストファイルを開く<input type="file" id="file" accept=".txt,text/plain"></label>
+  <button id="clear">消去</button></div>
+  <textarea id="src" aria-label="文字起こしの文章" placeholder="客: 田中と申します&#10;自: 田中様ですね&#10;のように、行の先頭に「客:」「自:」を付けると精度が上がります。"></textarea>
+  <div class="row"><label>通話日 <input type="date" id="base"></label><button class="main" id="run">抽出する</button></div>
+  <div id="talk"></div>
+</section>
+<div class="col">
+<section id="todo">
+  <h2>会話の整理</h2>
+  <div id="td"><p class="hint">通話中は、要望・伝えること・確認することがここに出ます。</p></div>
+</section>
+<section>
+  <h2>抽出結果</h2>
+  <div id="who" hidden></div>
+  <div class="row"><button class="main" id="next">次の項目をコピー</button><button id="all">全項目をまとめてコピー</button><button id="note">記録を保存</button>
+  <label>電話番号 <select id="pf"><option value="1">ハイフンあり</option><option value="0">ハイフンなし</option></select></label>
+  <label>日付 <select id="df"><option value="/">2027/03/20</option><option value="-">2027-03-20</option><option value="年">2027年3月20日</option></select></label></div>
+  <div id="msg" role="status"></div>
+  <div id="out"></div>
+</section>
+</div>
+<section id="calc" aria-label="電卓">
+  <h2>電卓</h2><div id="ck" role="status"></div>
+  <div id="tape" aria-label="計算の履歴"></div>
+  <div id="ex"></div><div id="rv" aria-live="polite">0</div>
+  <div class="keys" id="keys"></div>
+  <button class="main wide" id="toPrice">見積金額に入れる</button><button class="wide" id="cpCalc">計算結果をコピー</button>
+</section>
+</main>
+<section id="score" class="full" hidden><h2>時間と話し方</h2><div class="sg"><div><div id="tot"></div><div id="items"></div>
+  <div class="row"><button id="asModel">この通話をお手本にする</button><button id="noModel">お手本を外す</button></div><div id="mi" class="hint"></div></div>
+  <div><h3>内容ごとの時間</h3><div id="times"></div><h3>点数の記録</h3><div id="hist"></div><button id="noHist">点数の記録を消す</button></div></div></section>
+<details id="set" class="full"><summary>調整</summary><div class="sg"><div>
+  <h3>聞き取り</h3>
+  <p><label for="th">声の感度</label><input type="range" id="th" min="1" max="5" step="1"><span id="thv"></span></p>
+  <p><label for="sil">発言を区切る無音</label><input type="range" id="sil" min="0.3" max="1.2" step="0.1"><span id="silv"></span></p>
+  <p><label><input type="checkbox" id="keep"> 調整のため、直前の通話の音をメモリーに残す(画面を閉じると消えます)</label></p>
+  <button id="redo" disabled>直前の通話を、今の設定で文字起こしし直す(待ち受けを止めてから)</button>
+  <h3>通話の切れ目</h3>
+  <p style="display:block"><label for="greet">名乗りの言葉(自分がこう言ったら次のお客様)</label><br><input id="greet" style="width:100%"></p>
+  <p style="display:block"><label for="close">終わりのあいさつ</label><br><input id="close" style="width:100%"></p>
+  <p><label for="ac">あいさつの後、終わりとみなす無音</label><input type="number" id="ac" min="2" max="60" step="1" style="width:76px"><label for="qt">あいさつがないとき</label><input type="number" id="qt" min="15" max="600" step="5" style="width:86px">秒</p>
+  <h3>採点の目標</h3><div id="tg"></div><button id="tgr">目標を初期値に戻す</button></div>
+  <div><h3>伝えること・確認すること</h3><p class="hint">「種類|表示する文|きっかけの言葉|済みとみなす言葉」の順に、1行に1つ書きます。言葉は「、」で区切ります。</p>
+  <textarea id="cfg" aria-label="伝えること・確認することの設定"></textarea><div class="row"><button id="cfgs" class="main">この内容で使う</button><select id="preset" aria-label="ひな形"><option value="">ひな形を選ぶ</option></select></div><div id="cfgm" class="hint" role="status"></div></div></div></details>
+<script src="engine.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
