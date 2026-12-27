@@ -2,33 +2,52 @@
 import*as ort from"./ort/ort.wasm.min.mjs";
 import{features}from"./feat.js";import{Calls}from"./calls.js";import{SR,PRE,POST,quietSplit,floorOf,pitchSd,Gate}from"./seg.js";
 ort.env.wasm.wasmPaths=new URL("./ort/",import.meta.url).href;ort.env.logLevel="error";
-let rec=null,vad=null,TOK=[],cfg={th:.1,sil:.6,keep:false},rule=null,S=null,kept=null,busyMs=0;
+let vad=null,head=null,layer=null,tail=null,plan=null,disk=null,buf=null,weight={},TOK=[],cfg={th:.1,sil:.6,keep:false},rule=null,S=null,kept=null,busyMs=0;
 const post=(type,o={})=>postMessage({type,...o}),hex=b=>[...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,"0")).join("");
-// ---- モデルの準備 ----
-async function part(cache,base,p,onByte){
-  const url=base+p.f;let r=cache&&await cache.match(url).catch(()=>null),b;
-  if(r){b=await r.arrayBuffer();if(b.byteLength===p.n)return b;await cache.delete(url)}
-  for(let k=0;;k++)try{
-    r=await fetch(url);if(!r.ok)throw new Error("音声認識のデータを受け取れません("+r.status+")");
-    const rd=r.body.getReader(),a=new Uint8Array(p.n);let n=0;for(;;){const{done,value}=await rd.read();if(done)break;if(n+value.length>p.n)throw new Error("音声認識のデータが壊れています");a.set(value,n);n+=value.length;onByte(value.length)}
-    if(n!==p.n||hex(await crypto.subtle.digest("SHA-256",a))!==p.h){onByte(-n);throw new Error("音声認識のデータが壊れています")}
-    if(cache)await cache.put(url,new Response(a)).catch(()=>{});return a.buffer
-  }catch(e){if(k>=2)throw e;await new Promise(s=>setTimeout(s,1500*(k+1)))}}
+// ---- モデルの準備(一度だけ受け取ってディスクに置き、使うときに少しずつ読む) ----
+async function part(base,p,onByte){
+  for(let k=0;;k++){let n=0;try{
+    const r=await fetch(base+p.f);if(!r.ok)throw new Error("音声認識のデータを受け取れません("+r.status+")");
+    const rd=r.body.getReader(),a=new Uint8Array(p.n);for(;;){const{done,value}=await rd.read();if(done)break;if(n+value.length>p.n)throw new Error("音声認識のデータが壊れています");a.set(value,n);n+=value.length;onByte(value.length)}
+    if(n!==p.n||hex(await crypto.subtle.digest("SHA-256",a))!==p.h)throw new Error("音声認識のデータが壊れています");return a
+  }catch(e){onByte(-n);if(k>=2)throw e;await new Promise(s=>setTimeout(s,1500*(k+1)))}}}
+async function unpack(b,write){const rd=new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip")).getReader();for(;;){const{done,value}=await rd.read();if(done)break;write(value)}}
+const opened=async(d,n,mode)=>{const f=await d.getFileHandle(n,{create:true});try{return await f.createSyncAccessHandle({mode})}catch(e){if(e.name==="NoModificationAllowedError")throw new Error("電話メモが別のタブで開いています。そのタブを閉じてから開き直してください");throw e}};
 async function load(threads){
-  const base=new URL("./model/",import.meta.url).href,man=await(await fetch(base+"manifest.json",{cache:"no-cache"})).json(),name="denwa-model-"+man.version,cache=self.caches?await caches.open(name).catch(()=>null):null;
-  if(self.caches)for(const k of await caches.keys().catch(()=>[]))if(k.startsWith("denwa-model-")&&k!==name)await caches.delete(k);
-  const all=man.files.flatMap(f=>f.parts).reduce((s,p)=>s+p.n,0);let got=0,t=0;const tell=n=>{got+=n;const c=Date.now();if(c-t>200){t=c;post("load",{got,all})}},F={};
-  for(const f of man.files){const o=new Uint8Array(f.size);let at=0;
-    for(const p of f.parts){const b=await part(cache,base,p,tell),rd=new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip")).getReader();for(;;){const{done,value}=await rd.read();if(done)break;o.set(value,at);at+=value.length}}
-    if(at!==f.size)throw new Error("音声認識のデータが足りません");F[f.name]=o}
-  post("load",{got:all,all,build:true});
-  ort.env.wasm.numThreads=self.crossOriginIsolated?threads:1;TOK=new TextDecoder().decode(F["tokens.txt"]).split("\n").map(l=>l.replace(/ \d+$/,""));
-  vad=await ort.InferenceSession.create(F["silero_vad.onnx"],{executionProviders:["wasm"]});
-  rec=await ort.InferenceSession.create(F["model.int8.onnx"],{executionProviders:["wasm"],externalData:[{path:"model.int8.weights",data:F["model.int8.weights"]}]});
+  const base=new URL("./model/",import.meta.url).href,root=await navigator.storage.getDirectory(),mark=async()=>{try{return JSON.parse(await(await(await root.getFileHandle("denwa.json")).getFile()).text())}catch(e){return null}};
+  let man=null;const have=await mark();try{const r=await fetch(base+"manifest.json",{cache:"no-cache"});if(r.ok)man=await r.json()}catch(e){}man??=have;
+  if(!man)throw new Error("音声認識のデータを受け取れません。ネットの接続を確かめてください");
+  const dir=await root.getDirectoryHandle("denwa-model",{create:true}),names=new Set(man.files.map(f=>man.version+"-"+f.name));
+  if(!have||have.version!==man.version){
+    if(self.caches)for(const k of await caches.keys().catch(()=>[]))if(k.startsWith("denwa-model-"))await caches.delete(k); // 前の版の保存先
+    for await(const n of dir.keys())if(!names.has(n))await dir.removeEntry(n).catch(()=>{});
+    const all=man.files.flatMap(f=>f.parts).reduce((s,p)=>s+p.n,0);let got=0,t=0;const tell=n=>{got+=n;const c=Date.now();if(c-t>200){t=c;post("load",{got,all})}};
+    for(const f of man.files){const h=await opened(dir,man.version+"-"+f.name,"readwrite");let at=0;
+      try{const done=h.getSize();for(const p of f.parts){ // 途中で切れても、受け取った分の続きから
+          if(done>=at+p.u){at+=p.u;tell(p.n);continue}
+          h.truncate(at);let w=at;await unpack(await part(base,p,tell),v=>{h.write(v,{at:w});w+=v.length});if(w!==at+p.u)throw new Error("音声認識のデータが壊れています");h.flush();at=w}
+        if(at!==f.size)throw new Error("音声認識のデータが足りません")}
+      catch(e){if(e.name==="QuotaExceededError")throw new Error("PCの空き容量が足りません。1GB以上空けてください");throw e}finally{h.close()}}
+    const m=await(await root.getFileHandle("denwa.json",{create:true})).createWritable();await m.write(JSON.stringify(man));await m.close()}
+  post("load",{got:1,all:1,build:true});
+  const read=async n=>new Uint8Array(await(await(await dir.getFileHandle(man.version+"-"+n)).getFile()).arrayBuffer()),big=man.files.find(f=>f.name==="layers.bin"),
+    open=async n=>ort.InferenceSession.create(await read(n),{executionProviders:["wasm"],enableCpuMemArena:false,enableMemPattern:false});
+  disk=await opened(dir,man.version+"-"+big.name,"read-only");
+  if(disk.getSize()!==big.size){disk.close();await root.removeEntry("denwa.json").catch(()=>{});throw new Error("音声認識のデータが壊れています。画面を開き直してください")}
+  ort.env.wasm.numThreads=self.crossOriginIsolated?threads:1;TOK=new TextDecoder().decode(await read("tokens.txt")).split("\n").map(l=>l.replace(/ \d+$/,""));
+  plan=JSON.parse(new TextDecoder().decode(await read("plan.json")));vad=await open("silero_vad.onnx");head=await open("head.onnx");layer=await open("layer.onnx");tail=await open("tail.onnx");
+  buf=new Uint8Array(plan.stride);const A={float32:Float32Array,uint8:Uint8Array,int8:Int8Array,int64:BigInt64Array};
+  for(const[n,t,d,at,len]of plan.weights)weight[n]=new ort.Tensor(t,new A[t](buf.buffer,at,len/A[t].BYTES_PER_ELEMENT),d);
   post("ready",{threads:ort.env.wasm.numThreads})}
+// 24層の重み(約600MB)を全部は載せず、1層ぶん(約25MB)ずつディスクから読んで使い回す
+async function infer(f){
+  const c=await head.run({audio_signal:new ort.Tensor("float32",f.data,[1,80,f.T]),length:new ort.Tensor("int64",BigInt64Array.of(BigInt(f.T)),[1])});let v=null;
+  for(let k=0;k<plan.layers.length;k++){if(disk.read(buf,{at:k*plan.stride})!==plan.stride)throw new Error("音声認識のデータを読めません。画面を開き直してください");
+    const fd={...weight};for(const[n,s]of Object.entries(plan.layers[k]))fd[n]=s?c[s]:v;const r=await layer.run(fd);v?.dispose();v=r[plan.out]}
+  const r=await tail.run({[plan.tail]:v});v.dispose();for(const n in c)c[n].dispose();return r[plan.logits]}
 async function text(x){
   let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));if(pk<.003)return"";const g=Math.min(20,.7/pk),y=new Float32Array(x.length+SR/4);for(let i=0;i<x.length;i++)y[i]=x[i]*g;
-  const f=features(y),r=await rec.run({audio_signal:new ort.Tensor("float32",f.data,[1,80,f.T]),length:new ort.Tensor("int64",BigInt64Array.of(BigInt(f.T)),[1])}),L=r.logprobs,V=L.dims[2],d=L.data;let pr=-1,s="";
+  const f=features(y),L=await infer(f),V=L.dims[2],d=L.data;let pr=-1,s="";
   for(let i=0;i<L.dims[1];i++){let m=0;for(let v=1;v<V;v++)if(d[i*V+v]>d[i*V+m])m=v;if(m!==pr&&m!==V-1)s+=TOK[m];pr=m}
   L.dispose();return s.replace(/▁/g," ").trim()}
 // ---- 1人分の音 ----

@@ -2015,7 +2015,7 @@ https://learn.microsoft.com/visualstudio/releases/2022/redistribution
 ======================================================================
 初回に取得する音声認識モデル (ZIPには含みません)
 ======================================================================
-NVIDIA Parakeet TDT-CTC 0.6B Japanese / CC BY 4.0 / 作成: NVIDIA / sherpa-onnx向けに軽量版(int8)へ変換されたもの
+NVIDIA Parakeet TDT-CTC 0.6B Japanese / CC BY 4.0 / 作成: NVIDIA / sherpa-onnx向けに軽量版(int8)へ変換されたもの。このサイトでは、さらに層ごとに分割しています
 https://huggingface.co/nvidia/parakeet-tdt_ctc-0.6b-ja
 https://creativecommons.org/licenses/by/4.0/
 

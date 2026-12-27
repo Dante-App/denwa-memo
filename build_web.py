@@ -9,9 +9,9 @@ OUT = ROOT / "public"
 def pack(a):
     name, i, off, out = a
     with open(MODEL / name, "rb") as f:
-        f.seek(off); b = gzip.compress(f.read(STEP), 6, mtime=0)
+        f.seek(off); r = f.read(STEP); b = gzip.compress(r, 6, mtime=0)
     n = f"{name}.{i:02d}.part"; (out / n).write_bytes(b)
-    return {"f": n, "n": len(b), "h": hashlib.sha256(b).hexdigest()}
+    return {"f": n, "n": len(b), "u": len(r), "h": hashlib.sha256(b).hexdigest()}
 
 
 if __name__ == "__main__":
@@ -26,7 +26,7 @@ if __name__ == "__main__":
     for f in ("ort.wasm.min.mjs", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"):
         shutil.copy(ORT / f, OUT / "app/ort" / f)
     files, ex = [], ProcessPoolExecutor()
-    for n in ("tokens.txt", "silero_vad.onnx", "model.int8.onnx", "model.int8.weights"):
+    for n in ("tokens.txt", "silero_vad.onnx", "head.onnx", "layer.onnx", "tail.onnx", "plan.json", "layers.bin"):
         s = (MODEL / n).stat().st_size
         files.append({"name": n, "size": s, "parts": list(ex.map(pack, [(n, i, o, OUT / "app/model") for i, o in enumerate(range(0, s, STEP))]))})
     v = hashlib.sha256(json.dumps(files).encode()).hexdigest()[:12]

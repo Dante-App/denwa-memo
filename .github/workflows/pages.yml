@@ -13,6 +13,8 @@ jobs:
       - run: node test.js && node test_calls.mjs
       - name: 音声認識のデータを受け取る(SHA-256で確認)
         run: python3 app/setup.py
+      - name: モデルを層ごとに分ける(メモリーを減らすため)
+        run: pip install -q onnx==1.22.0 numpy && python3 split_model.py model/model.int8.onnx model
       - run: npm install --no-save --ignore-scripts onnxruntime-web@1.29.0
       - run: python3 build_web.py model node_modules/onnxruntime-web/dist
       - uses: actions/configure-pages@v5
