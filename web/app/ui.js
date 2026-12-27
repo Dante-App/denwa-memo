@@ -144,7 +144,7 @@ const segText=l=>(l||[]).map(x=>(x.who?x.who+": ":"")+x.text).join("\n");
 function field(k){
   const r=R.res[k],d=el("div","f"),auto=fmt(k,r.value,opt()),lock=LK[k];d.id="f-"+k;
   const l=el("label","n",r.label);l.htmlFor="i-"+k;l.style.color="inherit";
-  const inp=el("input");inp.id="i-"+k;inp.value=lock?lock.v:auto;inputs[k]=inp;const set=s=>{LK[k]={v:inp.value,s};if(k==="price")price=inp.value.trim();setTag(k,s);mark()};
+  const inp=el("input");inp.id="i-"+k;inp.autocomplete="off";inp.value=lock?lock.v:auto;inputs[k]=inp;const set=s=>{LK[k]={v:inp.value,s};if(k==="price")price=inp.value.trim();setTag(k,s);mark()};
   inp.onfocus=()=>r.src!=null&&show(r.src);inp.oninput=()=>set(inp.value.trim()?"warn":"none");
   const b=el("div","b"),c=el("button","","コピー");c.onclick=()=>copyF(k);c.setAttribute("aria-label",r.label+"をコピー");b.append(c);
   const n=el("div","d"),t=el("span","tag");t.id="t-"+k;n.append(t);
