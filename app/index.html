@@ -516,7 +516,7 @@ function extract(text,baseStr,form=[]){
       const ag=u.t.match(AGAIN)||(i&&us[i-1].who==="o"&&/お電話ありがとう|でございます|お待たせ/.test(us[i-1].t)&&u.t.match(/^(?:あ[、。]?|はい[、。]?)?\s*([一-龥々]{2,6})(?:です|と申し)/));if(ag&&!BADA.test(ag[1])){put(ag[1]);return}
       const dbl=u.t.match(/^(?:あ|はい|えっと)?[、。]?([一-龥々]{1,4})(?:です|と申します|といいます)[、。]?\1([一-龥々]{1,4})(?:です|と申し|。|$)/);if(dbl){put(dbl[1]+dbl[2]);return}
       const low2=u.t.match(/([一-龥々]{1,4})(?:と申します|といいます|です)[、。が]*下の(?:お?名前)?は([一-龥々]{1,4})(?:です|と|。|$)/);if(low2){put(low2[1]+low2[2]);return}
-      const m=u.t.match(new RegExp("(?:^|[、。]|(["+KA+"A-Za-z]+)の)"+NM+"(?:と申し|と言い|といい|ともうし)"));
+      const m=u.t.match(new RegExp("^.*(?:けれども|けれど|けど|んですが|ますが|ので|まして|私|わたくし|名前は)"+"()([一-龥々]{1,6}|[ァ-ヶー]{2,8})(?:と申し|と言い|といい|ともうし)"))||u.t.match(new RegExp("(?:^|[、。]|(["+KA+"A-Za-z]+)の)"+NM+"(?:と申し|と言い|といい|ともうし)"));
       if(m&&!/お電話ありがとう|センター/.test(u.t)){const p=m[2].split("の").pop();put(p);if(m[1])extra.name={note:"「"+m[1]+"」の方と名乗っています"}}
       else if(q){const n=u.t.match(new RegExp("^(?:はい[、。]\\s*)?"+NM+"(?:です|になります|でございます|。|$)"));if(n)put(n[1])}
     }else{

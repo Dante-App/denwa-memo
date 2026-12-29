@@ -18,36 +18,38 @@
   <div class="row"><label>お客様の声 <select id="spk"></select></label><span class="meter" aria-hidden="true"><i id="lspk"></i></span>
   <label>自分のマイク <select id="mic"></select></label><span class="meter" aria-hidden="true"><i id="lmic"></i></span>
   <label class="file">録音ファイルを文字起こし<input type="file" id="wav" accept="audio/*"></label></div>
-  <p class="hint">始めるときに共有の画面が出ます。①「画面全体」を開く ②<strong>画面の画像を1つ押して選ぶ</strong> ③「システム オーディオを共有」をオンにする ④「共有」を押す。②をしないと「共有」は押せません。画面の映像は使いません。</p></div>
+  <details id="how"><summary>始め方</summary><p class="hint">始めるときに共有の画面が出ます。①「画面全体」を開く ②<strong>画面の画像を1つ押して選ぶ</strong> ③「システム オーディオを共有」をオンにする ④「共有」を押す。②をしないと「共有」は押せません。画面の映像は使いません。</p></details></div>
 </section>
 <section id="calls"><div class="row"><h2>通話の一覧</h2><button id="done">入力済みにする</button><select id="join" aria-label="前の電話の続きにする"></select><button id="wipe">入力済みを消す</button></div><div id="cl"></div>
   <div id="same" hidden><span id="sm"></span> <button class="main" id="yes">続きとして表示する</button> <button id="no">別のお客様</button></div>
   <div id="next2" hidden><span id="nx"></span> <button class="main" id="goLive">通話中の画面へ</button></div></section>
 <main>
+<div class="col">
 <section>
   <h2>通話の文字起こし</h2>
+  <div id="talk"><p class="hint">電話に出ると、会話がここに出ます。</p></div>
+  <details id="paste"><summary>文章を貼り付ける・直す・見本で試す</summary>
   <div class="row"><label>見本 <select id="sample"><option value="">選んでください</option></select></label>
   <label class="file">テキストファイルを開く<input type="file" id="file" accept=".txt,text/plain"></label>
   <button id="clear">消去</button></div>
   <textarea id="src" aria-label="文字起こしの文章" placeholder="客: 田中と申します&#10;自: 田中様ですね&#10;のように、行の先頭に「客:」「自:」を付けると精度が上がります。"></textarea>
-  <div class="row"><label>通話日 <input type="date" id="base"></label><button class="main" id="run">抽出する</button></div>
-  <div id="talk"></div>
+  <div class="row"><label>通話日 <input type="date" id="base"></label><button class="main" id="run">抽出する</button></div></details>
 </section>
-<div class="col">
 <section id="todo">
   <h2>会話の整理</h2>
   <div id="td"><p class="hint">通話中は、要望・伝えること・確認することがここに出ます。</p></div>
 </section>
-<section>
+</div>
+<section id="res">
   <h2>抽出結果</h2>
   <div id="who" hidden></div>
-  <div class="row"><button class="main" id="next">次の項目をコピー</button><button id="all">全項目をまとめてコピー</button><button id="note">記録を保存</button>
-  <label>電話番号 <select id="pf"><option value="1">ハイフンあり</option><option value="0">ハイフンなし</option></select></label>
-  <label>日付 <select id="df"><option value="/">2027/03/20</option><option value="-">2027-03-20</option><option value="年">2027年3月20日</option></select></label></div>
+  <div class="row"><button class="main" id="next">次の項目をコピー</button><button id="all">全項目をまとめてコピー</button><button id="note">記録を保存</button></div>
   <div id="msg" role="status"></div>
-  <div id="out"></div>
+  <div id="out"><p class="hint">氏名や住所などの項目が、ここに出ます。</p></div>
+  <button id="emp" hidden></button>
+  <div class="row"><label>電話番号 <select id="pf"><option value="1">ハイフンあり</option><option value="0">ハイフンなし</option></select></label>
+  <label>日付 <select id="df"><option value="/">2027/03/20</option><option value="-">2027-03-20</option><option value="年">2027年3月20日</option></select></label></div>
 </section>
-</div>
 <section id="calc" aria-label="電卓">
   <h2>電卓</h2><div id="ck" role="status"></div>
   <div id="tape" aria-label="計算の履歴"></div>

@@ -166,7 +166,11 @@ $("tgr").onclick=()=>{GOAL={...TARGET};mem("goal",null);goals();drawScore()};goa
 $("cfg").value=CFGT;for(const n in PRESETS)$("preset").append(el("option","",n));
 $("preset").onchange=()=>{if($("preset").value){$("cfg").value=PRESETS[$("preset").value];$("cfgm").textContent="「この内容で使う」を押すと切り替わります。";$("preset").value=""}};
 $("cfgs").onclick=()=>{const c=parseCfg($("cfg").value,SHOW);if(c.bad.length){$("cfgm").textContent="保存していません。"+c.bad.join("。");return}CFGT=$("cfg").value;CFG=c;man={};mem("cfg",CFGT);$("cfgm").textContent="保存しました。";if(R){AN=analyze(R.us,R.res,CFG);talk(R.us,AN);todo(AN);drawScore()}};
-function setTag(k,s){R.res[k].status=s;const t=$("t-"+k);t.className="tag "+s;t.textContent={ok:"確認済み",warn:"要確認",none:"未取得"}[s];$("f-"+k).classList.toggle("warn",s==="warn");$("f-"+k).classList.toggle("non",s==="none"&&!R.res[k].notes.length);$("c-"+k).hidden=s!=="warn"}
+function setTag(k,s){R.res[k].status=s;const t=$("t-"+k);t.className="tag "+s;t.textContent={ok:"確認済み",warn:"要確認",none:"未取得"}[s];$("f-"+k).classList.toggle("warn",s==="warn");$("f-"+k).classList.toggle("non",s==="none"&&!R.res[k].notes.length);$("c-"+k).hidden=s!=="warn";empties()}
+// 取れていない項目はたたむ。押すと全部出る(選んだ方を覚える)
+function empties(){for(const e of document.querySelectorAll("#out .f"))e.classList.toggle("must",CFG.need.includes(e.id.slice(2)));const n=document.querySelectorAll("#out .f.non:not(.must)").length,few=mem("emp")!==true;$("out").classList.toggle("few",few);$("emp").hidden=!n;$("emp").textContent=few?`取れていない項目も出す(${n}件)`:`取れていない項目をたたむ(${n}件)`}
+$("emp").onclick=()=>{mem("emp",mem("emp")===true?null:true);empties()};
+$("how").open=!mem("ran");$("paste").open=mem("paste")===true;$("paste").ontoggle=()=>mem("paste",$("paste").open?true:null);
 const segText=l=>(l||[]).map(x=>(x.who?x.who+": ":"")+x.text).join("\n");
 function field(k){
   const r=R.res[k],d=el("div","f"),auto=fmt(k,r.value,opt()),lock=LK[k];d.id="f-"+k;
@@ -320,7 +324,7 @@ $("note").onclick=()=>{if(!R){say("先に抽出してください");return}
       ctx.createMediaStreamSource(new MediaStream(a.getAudioTracks())).connect(n,0,0);ctx.createMediaStreamSource(m).connect(n,0,1);n.connect(z).connect(ctx.destination);
       const ch=new MessageChannel();n.port.postMessage(ch.port1,[ch.port1]);run0++;t0=Date.now();peak=[0,0];W.postMessage({type:"start",port:ch.port2},[ch.port2]);await ctx.resume();
       a.getTracks().forEach(t=>t.onended=()=>{if(st==="on"){stop();warn("お客様の音の取り込みが止まりました。「待ち受けを始める」を押し直してください")}});m.getTracks()[0].onended=()=>{if(st==="on"){stop();warn("マイクが外れました。つなぎ直して、もう一度始めてください")}};
-      st="on";lastBeat=Date.now()
+      st="on";lastBeat=Date.now();mem("ran",1);$("how").open=false
     }catch(e){close();st="idle";warn(why(e,w))}ui()}
   function stop(){close();st="stop";W.postMessage({type:"stop"});ui()}
   $("go").onclick=()=>st==="on"?stop():start();$("cut").onclick=()=>W.postMessage({type:"cut"});
