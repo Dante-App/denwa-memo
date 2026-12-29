@@ -66,7 +66,11 @@ button:disabled{opacity:.5;cursor:default}button.stop{background:#a32a2a;border-
 #who{font-weight:700;font-size:16px;background:#eaf3f9;border-left:5px solid var(--main);padding:6px 12px;margin:8px 0;overflow-wrap:anywhere}
 #prep progress{width:min(420px,100%);height:14px}#prep[hidden],#ctl[hidden]{display:none}header a{color:var(--main);font-size:13px;margin-left:auto}
 .u .cutb{display:none;font-size:12px;padding:0 7px;margin-left:8px}.u:hover .cutb,.u:focus-within .cutb,.u.hit .cutb{display:inline-block}
-@media(max-width:640px){#calls{width:calc(100% - 24px)}}
+.f.non{padding:4px 6px;grid-template-columns:9.5em minmax(0,1fr) auto auto}.f.non .d{grid-column:4;grid-row:1}.f.non input{padding:2px 10px}.f.non .b button{padding:2px 10px}.f .n small{display:block;font-weight:400;font-size:11px;color:var(--sub);line-height:1.3}
+.fr{display:grid;grid-template-columns:auto 12em 5.5em minmax(0,3fr) minmax(0,3fr) 11em;gap:6px;align-items:center;padding:4px 0;border-top:1px solid var(--line)}.fr input:not([type=checkbox]),.fr select{width:100%;padding:3px 8px;font-size:14px}.fr .mv{display:flex;gap:3px}.fr .mv button{padding:1px 7px}.fr .bi{grid-column:3/7;font-size:13px;color:var(--sub)}
+.fh{font-size:12px;font-weight:600;color:var(--sub);border:0}.fh>:first-child{width:84px}
+@media(max-width:900px){.fh{display:none!important}.fr{grid-template-columns:auto minmax(0,1fr) 5.5em}.fr>:nth-child(n+4){grid-column:1/4}.fr .bi{grid-column:1/4}}
+@media(max-width:640px){.f.non{grid-template-columns:minmax(0,1fr) auto}.f.non .d{grid-column:2;grid-row:1}.f.non .n{grid-column:1}#calls{width:calc(100% - 24px)}}
 </style>
 </head>
 <body>
@@ -118,6 +122,12 @@ button:disabled{opacity:.5;cursor:default}button.stop{background:#a32a2a;border-
 <section id="score" class="full" hidden><h2>時間と話し方</h2><div class="sg"><div><div id="tot"></div><div id="items"></div>
   <div class="row"><button id="asModel">この通話をお手本にする</button><button id="noModel">お手本を外す</button></div><div id="mi" class="hint"></div></div>
   <div><h3>内容ごとの時間</h3><div id="times"></div><h3>点数の記録</h3><div id="hist"></div><button id="noHist">点数の記録を消す</button></div></div></section>
+<details id="form" class="full"><summary>取り出す項目を変える</summary>
+  <p class="hint">業種や部署に合わせて、項目を足す・消す・並べ替えることができます。並び順は「次の項目をコピー」の順番です。言葉は「、」で区切り、「エアコン+外し」は両方の言葉が出たときだけ拾います。</p>
+  <p class="hint"><b>有無</b>: あり・なし　<b>選択</b>: 決めた答えから1つ　<b>数</b>: 台数や個数　<b>品目</b>: 出てきた物をすべて　<b>発言</b>: お客様の言葉のまま　<b>個別コピーだけ</b>: まとめてコピーと記録の項目に入れません(会話の欄には残ります)</p>
+  <div class="row"><select id="fp" aria-label="業種のひな形"><option>業種のひな形を選ぶ…</option></select><button id="fo">設定をファイルに保存</button><label class="file">設定ファイルを読み込む<input type="file" id="fi" accept=".json,application/json"></label></div>
+  <div id="ft"></div>
+  <div class="row"><button id="fa">項目を作る</button><select id="fb" aria-label="用意されている項目を足す"></select><button id="fs" class="main">この項目で使う</button><span id="fm" class="hint" role="status"></span></div></details>
 <details id="set" class="full"><summary>調整</summary><div class="sg"><div>
   <h3>聞き取り</h3>
   <p><label for="th">声の感度</label><input type="range" id="th" min="1" max="5" step="1"><span id="thv"></span></p>

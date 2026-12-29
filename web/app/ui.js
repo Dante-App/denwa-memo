@@ -50,6 +50,12 @@ const SAMPLES=[["標準(復唱あり・会社負担)",`自: お電話ありが�
 客: エアコンはないです。`],
 ["話者の区別なし",`山本といいます。来月の15日に千葉県船橋市本町2丁目3-4から埼玉県川口市栄町1-5-6へ引っ越します。電話番号は048-000-1234です。費用は自分で払います。1人暮らしです。照明の取り付けをお願いします。`]];
 const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+// 取り出す項目。SHOW=画面に出す順の [記号, 名前]、OWN=自分で作った項目
+const mem=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem("cx-"+k));if(v===null)localStorage.removeItem("cx-"+k);else localStorage.setItem("cx-"+k,JSON.stringify(v))}catch(e){return null}};
+let FORMT=mem("form")||FORMS["引っ越し"],SHOW,OWN,HIDE;
+const useForm=t=>{const f=parseForm(t);if(f.bad.length)return f.bad;FORMT=t;SHOW=f.show;OWN=f.own;HIDE=new Set(f.own.filter(o=>o.hide).map(o=>o.k));return null};
+if(useForm(FORMT))useForm(FORMS["引っ越し"]);
+const pull=(t,b)=>{const x=extract(t,b,OWN);for(const[k,l]of SHOW)x.res[k].label=l;return x};
 let R=null,cur=0,LK={},CALLS=[],V=null;const inputs={}; // LK=人が直した・確認した値、V=表示中の通話
 const opt=()=>({tel:$("pf").value,date:$("df").value});
 SAMPLES.forEach((s,i)=>{const o=el("option","",s[0]);o.value=i;$("sample").append(o)});
@@ -57,16 +63,16 @@ SAMPLES.forEach((s,i)=>{const o=el("option","",s[0]);o.value=i;$("sample").appen
 for(const k of["pf","df"]){try{const v=localStorage.getItem("cx-"+k);if(v)$(k).value=v}catch(e){}
   let was=$(k).value;$(k).onchange=()=>{try{localStorage.setItem("cx-"+k,$(k).value)}catch(e){}
     const now=opt(),old={...now,[k==="pf"?"tel":"date"]:was};was=$(k).value;
-    if(R)for(const f of k==="pf"?["tel"]:["date","vdate"])if(inputs[f].value===fmt(f,R.res[f].value,old)){inputs[f].value=fmt(f,R.res[f].value,now);if(LK[f])LK[f].v=inputs[f].value}}}
+    if(R)for(const f of k==="pf"?["tel"]:["date","vdate"])if(inputs[f]&&inputs[f].value===fmt(f,R.res[f].value,old)){inputs[f].value=fmt(f,R.res[f].value,now);if(LK[f])LK[f].v=inputs[f].value}}}
 async function copy(t){
   try{await navigator.clipboard.writeText(t);return true}catch(e){
     const a=el("textarea");a.value=t;a.style.position="fixed";a.style.opacity=0;document.body.append(a);a.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}a.remove();return ok}}
 const say=t=>$("msg").textContent=t;
 function mark(){document.querySelectorAll(".f").forEach(e=>e.classList.remove("next"));const k=nextKey();if(k)$("f-"+k).classList.add("next");$("next").textContent=k?`次をコピー: ${R.res[k].label}`:"最初の項目に戻る"}
-function nextKey(){if(!R)return null;for(let i=cur;i<FIELDS.length;i++)if(inputs[FIELDS[i][0]].value.trim())return FIELDS[i][0];return null}
+function nextKey(){if(!R)return null;for(let i=cur;i<SHOW.length;i++)if(inputs[SHOW[i][0]].value.trim())return SHOW[i][0];return null}
 async function copyF(k){const v=inputs[k].value.trim();if(!v){say("この項目は空です");return}
   const ok=await copy(v);say(ok?`${V?whoOf(V)+"の":""}「${R.res[k].label}」をコピーしました${R.res[k].status==="warn"?"(要確認の項目です)":""}`:"コピーできませんでした。欄を選んで Ctrl+C を押してください");
-  if(ok){cur=FIELDS.findIndex(f=>f[0]===k)+1;mark()}}
+  if(ok){cur=SHOW.findIndex(f=>f[0]===k)+1;mark()}}
 function show(i){document.querySelectorAll(".u.hit").forEach(e=>e.classList.remove("hit"));const e=$("u"+i);if(e){e.classList.add("hit");e.scrollIntoView({block:"nearest"})}}
 // ---- 電卓の画面とキー入力 ----
 let ce="",cdone=false,price="";const comma=s=>s.replace(/\d+(\.\d*)?/g,m=>{const[a,b]=m.split(".");return a.replace(/\B(?=(\d{3})+$)/g,",")+(b===undefined?"":"."+b)}),pretty=s=>comma(s).replace(/\*/g,"×").replace(/\//g,"÷").replace(/-/g,"−");
@@ -104,10 +110,9 @@ addEventListener("keydown",e=>{
 });
 $("cpCalc").onclick=async()=>{const r=cval();if(r.e){say(r.e);return}say(await copy(plain(r.v))?"計算結果 "+pretty(plain(r.v))+" をコピーしました":"コピーできませんでした")};
 $("toPrice").onclick=()=>{const r=cval();if(r.e||!ce){say(r.e||"先に計算してください");return}ckey("=");price=plain(r.v);
-  if(R){inputs.price.value=price;LK.price={v:price,s:"ok"};setTag("price","ok");mark();say("見積金額に "+pretty(price)+" 円を入れました")}else say("見積金額 "+pretty(price)+" 円を控えました。抽出すると項目に入ります")};
+  if(R&&inputs.price){inputs.price.value=price;LK.price={v:price,s:"ok"};setTag("price","ok");mark();say("見積金額に "+pretty(price)+" 円を入れました")}else say("見積金額 "+pretty(price)+" 円を控えました。"+(SHOW.some(f=>f[0]==="price")?"抽出すると項目に入ります":"見積金額の項目は、今の設定にありません"))};
 // ---- 会話の整理・採点の表示 ----
-const mem=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem("cx-"+k));if(v===null)localStorage.removeItem("cx-"+k);else localStorage.setItem("cx-"+k,JSON.stringify(v))}catch(e){return null}};
-let CFGT=mem("cfg")||PRESETS["引っ越し"],CFG=parseCfg(CFGT),SEG=null,AN=null,MET=null,man={},MODEL=mem("model"),GOAL=mem("goal")||{...TARGET};
+let CFGT=mem("cfg")||PRESETS["引っ越し"],CFG=parseCfg(CFGT,SHOW),SEG=null,AN=null,MET=null,man={},MODEL=mem("model"),GOAL=mem("goal")||{...TARGET};
 const goal=()=>MODEL?modelTarget(MODEL.m):GOAL,ms=s=>s>=60?Math.floor(s/60)+"分"+Math.round(s%60)+"秒":Math.round(s)+"秒";
 function talk(us,an){const tag={};an.want.forEach(x=>tag[x.i]="要望");an.ask.forEach(x=>tag[x.i]="質問");an.promise.forEach(x=>tag[x.i]="約束");
   $("talk").replaceChildren(...us.map(u=>{const d=el("div","u "+(u.who==="c"?"c":""));d.id="u"+u.i;const s=el("span","",u.raw);if(V&&V.marks&&V.marks[u.i])s.append(el("em","",V.marks[u.i]));if(V&&u.i){const c=el("button","cutb","ここから次の通話");c.onclick=()=>splitAt(u.i);s.append(c)}if(tag[u.i])s.append(el("em","",tag[u.i]));d.append(el("b","",{c:"お客様",o:"自分","?":"―"}[u.who]),s);return d}))}
@@ -138,12 +143,12 @@ function goals(){const g=goal();$("tg").replaceChildren(...[["lo","速さの下�
 $("tgr").onclick=()=>{GOAL={...TARGET};mem("goal",null);goals();drawScore()};goals();
 $("cfg").value=CFGT;for(const n in PRESETS)$("preset").append(el("option","",n));
 $("preset").onchange=()=>{if($("preset").value){$("cfg").value=PRESETS[$("preset").value];$("cfgm").textContent="「この内容で使う」を押すと切り替わります。";$("preset").value=""}};
-$("cfgs").onclick=()=>{const c=parseCfg($("cfg").value);if(c.bad.length){$("cfgm").textContent="保存していません。"+c.bad.join("。");return}CFGT=$("cfg").value;CFG=c;man={};mem("cfg",CFGT);$("cfgm").textContent="保存しました。";if(R){AN=analyze(R.us,R.res,CFG);talk(R.us,AN);todo(AN);drawScore()}};
-function setTag(k,s){R.res[k].status=s;const t=$("t-"+k);t.className="tag "+s;t.textContent={ok:"確認済み",warn:"要確認",none:"未取得"}[s];$("f-"+k).classList.toggle("warn",s==="warn");$("c-"+k).hidden=s!=="warn"}
+$("cfgs").onclick=()=>{const c=parseCfg($("cfg").value,SHOW);if(c.bad.length){$("cfgm").textContent="保存していません。"+c.bad.join("。");return}CFGT=$("cfg").value;CFG=c;man={};mem("cfg",CFGT);$("cfgm").textContent="保存しました。";if(R){AN=analyze(R.us,R.res,CFG);talk(R.us,AN);todo(AN);drawScore()}};
+function setTag(k,s){R.res[k].status=s;const t=$("t-"+k);t.className="tag "+s;t.textContent={ok:"確認済み",warn:"要確認",none:"未取得"}[s];$("f-"+k).classList.toggle("warn",s==="warn");$("f-"+k).classList.toggle("non",s==="none"&&!R.res[k].notes.length);$("c-"+k).hidden=s!=="warn"}
 const segText=l=>(l||[]).map(x=>(x.who?x.who+": ":"")+x.text).join("\n");
 function field(k){
   const r=R.res[k],d=el("div","f"),auto=fmt(k,r.value,opt()),lock=LK[k];d.id="f-"+k;
-  const l=el("label","n",r.label);l.htmlFor="i-"+k;l.style.color="inherit";
+  const l=el("label","n",r.label);if(HIDE.has(k))l.append(el("small","","まとめてコピーに入りません"));l.htmlFor="i-"+k;l.style.color="inherit";
   const inp=el("input");inp.id="i-"+k;inp.autocomplete="off";inp.value=lock?lock.v:auto;inputs[k]=inp;const set=s=>{LK[k]={v:inp.value,s};if(k==="price")price=inp.value.trim();setTag(k,s);mark()};
   inp.onfocus=()=>r.src!=null&&show(r.src);inp.oninput=()=>set(inp.value.trim()?"warn":"none");
   const b=el("div","b"),c=el("button","","コピー");c.onclick=()=>copyF(k);c.setAttribute("aria-label",r.label+"をコピー");b.append(c);
@@ -156,14 +161,14 @@ function field(k){
 function run(live){
   live=live===true;if(!$("src").value.trim()){if(!live)say("文字起こしの文章を入れてください");return}
   if(!$("base").value){say("通話日を入れてください");return}
-  R=extract($("src").value,$("base").value);if(!live){cur=0;say("")}
+  R=pull($("src").value,$("base").value);if(!live){cur=0;say("")}
   AN=analyze(R.us,R.res,CFG);talk(R.us,AN);todo(AN);
   if(price&&!LK.price)LK.price={v:price,s:"ok"};
   // 入力中の欄は、通話が進んでも書き換えない
   const f=document.activeElement,keepK=live&&f&&f.id.startsWith("i-")?f.id.slice(2):"";
-  if(!live||!$("out").children.length)$("out").replaceChildren(...FIELDS.map(([k])=>field(k)));
-  else FIELDS.forEach(([k])=>{if(k!==keepK)$("f-"+k).replaceWith(field(k))});
-  FIELDS.forEach(([k])=>setTag(k,LK[k]?LK[k].s:R.res[k].status));mark();
+  if(!live||!$("out").children.length)$("out").replaceChildren(...SHOW.map(([k])=>field(k)));
+  else SHOW.forEach(([k])=>{if(k!==keepK)$("f-"+k).replaceWith(field(k))});
+  SHOW.forEach(([k])=>setTag(k,LK[k]?LK[k].s:R.res[k].status));mark();
   if(live)SEG=null;if(SEG&&segText(SEG)!==$("src").value)SEG=null;drawScore();
 }
 $("run").onclick=()=>run();
@@ -171,13 +176,14 @@ $("sample").onchange=e=>{if(e.target.value!==""){const v=e.target.value;blank();
 $("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;const b=await f.arrayBuffer();let t;try{t=new TextDecoder("utf-8",{fatal:true}).decode(b)}catch(x){t=new TextDecoder("shift_jis").decode(b)}e.target.value="";blank();$("src").value=t;run();list()};
 $("clear").onclick=()=>{if(V){if(V.live){say("通話中のため消去できません");return}CALLS=CALLS.filter(c=>c!==V)}blank();list();say("消去しました")};
 $("next").onclick=()=>{if(!R){say("先に抽出してください");return}const k=nextKey();if(k)copyF(k);else{cur=0;mark()}};
+const hidden=()=>{const h=SHOW.filter(([k])=>HIDE.has(k)&&inputs[k].value.trim());return h.length?`。「${h.map(x=>x[1]).join("」「")}」は入れていません`:""};
 $("all").onclick=async()=>{if(!R){say("先に抽出してください");return}
-  const t=FIELDS.map(([k])=>`${R.res[k].label}: ${inputs[k].value.trim()||"未確認"}`).join("\r\n"),n=FIELDS.filter(([k])=>R.res[k].status==="warn").length;
-  say(await copy(t)?`全項目をコピーしました${n?`(要確認が${n}件あります)`:""}`:"コピーできませんでした")};
+  const P=SHOW.filter(([k])=>!HIDE.has(k)),t=P.map(([k])=>`${R.res[k].label}: ${inputs[k].value.trim()||"未確認"}`).join("\r\n"),n=P.filter(([k])=>R.res[k].status==="warn").length,hd=hidden();
+  say(await copy(t)?`全項目をコピーしました${n?`(要確認が${n}件あります)`:""}${hd}`:"コピーできませんでした")};
 
 // ---- 通話ごとの切り替え ----
 const hm=d=>d.getHours()+":"+String(d.getMinutes()).padStart(2,"0");
-const nameOf=c=>(c===V?(inputs.name&&R?inputs.name.value.trim():""):c.LK.name?c.LK.name.v:c.name)||"";
+const nameOf=c=>(c===V?(R?(inputs.name?inputs.name.value:R.res.name.value).trim():""):c.LK.name?c.LK.name.v:c.name)||"";
 const whoOf=c=>hm(c.start)+"の通話"+(nameOf(c)?"("+nameOf(c)+"様)":"");
 const at=p=>({s:STREAM[p.sid],l:(STREAM[p.sid]||{lines:[]}).lines.filter(l=>l.t>=p.from&&l.t<p.to).sort((a,b)=>a.t-b.t)});
 function linesOf(c){ // つなげた通話は順に並べ、間に別の電話があった時間は数えない
@@ -199,9 +205,9 @@ function view(c){
   ce=c.ce||"";cdone=!!c.cdone;$("tape").replaceChildren(...c.tape||[]);cdraw();list()}
 function draw(live){const c=V;SEG=c.live?null:c.lines;$("src").value=c.text??segText(c.lines);if($("src").value)run(live);$("src").scrollTop=1e6;if(c.live)$("talk").scrollTop=1e6}
 function finish(c){ // 通話が終わったとき、点数を1回だけ記録する
-  if(c.scored||c.live)return;c.scored=true;const x=extract(segText(c.lines),iso(c.start)),a=analyze(x.us,x.res,CFG),s=score(metrics(c.lines,x.us),x.us,x.res,a,goal());if(s.total!=null){const h=mem("scores")||[];h.push({d:iso(c.start),s:s.total});mem("scores",h.slice(-200));hist()}}
+  if(c.scored||c.live)return;c.scored=true;const x=pull(segText(c.lines),iso(c.start)),a=analyze(x.us,x.res,CFG),s=score(metrics(c.lines,x.us),x.us,x.res,a,goal());if(s.total!=null){const h=mem("scores")||[];h.push({d:iso(c.start),s:s.total});mem("scores",h.slice(-200));hist()}}
 function refresh(c,quiet){c.lines=linesOf(c);const w=c.live;c.live=c.parts.some(p=>p.to===Infinity&&STREAM[p.sid]?.live);
-  {const x=extract(segText(c.lines),iso(c.start));c.name=x.res.name.value;c.tel=x.res.tel.value}
+  {const x=pull(segText(c.lines),iso(c.start));c.name=x.res.name.value;c.tel=x.res.tel.value}
   if(c===V){$("src").readOnly=c.live;draw(c.live)}if(w&&!c.live&&!quiet)finish(c)}
 function onCall(m,t0){ // 認識の係から届いた通話の内容
   const sid=run0+"-"+m.id,isNew=!STREAM[sid];STREAM[sid]={lines:m.lines,live:m.live,t0};
@@ -229,9 +235,35 @@ $("wipe").onclick=()=>{const gone=CALLS.filter(c=>c.done&&!c.live);CALLS=CALLS.f
 $("out").addEventListener("input",e=>{if(e.target.id==="i-name"||e.target.id==="i-tel")list()});
 // ---- 記録を保存 ----
 $("note").onclick=()=>{if(!R){say("先に抽出してください");return}
-  const w=[],sec=(t,a)=>{if(a.length)w.push("",`■ ${t}`,...a)},ln=x=>`・${x.text}`;w.push(`通話日: ${$("base").value}${V?" "+hm(V.start):""}`,...FIELDS.map(([k])=>`${R.res[k].label}: ${inputs[k].value.trim()||"未確認"}${R.res[k].status==="warn"?"(要確認)":""}`));
+  const w=[],sec=(t,a)=>{if(a.length)w.push("",`■ ${t}`,...a)},ln=x=>`・${x.text}`;w.push(`通話日: ${$("base").value}${V?" "+hm(V.start):""}`,...SHOW.filter(([k])=>!HIDE.has(k)).map(([k])=>`${R.res[k].label}: ${inputs[k].value.trim()||"未確認"}${R.res[k].status==="warn"?"(要確認)":""}`));
   sec("お客様の要望",AN.want.map(ln));sec("お客様の質問",AN.ask.map(x=>ln(x)+(x.state==="ok"?"":"(未回答)")));sec("自分が約束したこと",AN.promise.map(ln));sec("まだ伝えていないこと",AN.tell.filter(x=>!x.ok).map(x=>"・"+x.label));sec("まだ確認していないこと",AN.confirm.filter(x=>!x.ok).map(x=>"・"+x.label+(x.half?"(もう一度)":"")));sec("会話",R.us.map(u=>`${{c:"お客様",o:"自分","?":"―"}[u.who]}: ${u.raw}`));
-  const a=el("a"),u=URL.createObjectURL(new Blob(["\ufeff"+w.join("\r\n")],{type:"text/plain"}));a.href=u;a.download=`電話メモ_${$("base").value}_${V?hm(V.start).replace(":",""):"手入力"}.txt`;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);say("記録をダウンロードフォルダーに保存しました")};
+  const a=el("a"),u=URL.createObjectURL(new Blob(["\ufeff"+w.join("\r\n")],{type:"text/plain"}));a.href=u;a.download=`電話メモ_${$("base").value}_${V?hm(V.start).replace(":",""):"手入力"}.txt`;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);say("記録をダウンロードフォルダーに保存しました"+hidden()+(hidden()?"(会話の欄には残ります)":""))};
+// ---- 取り出す項目の編集 ----
+{const T=$("ft"),line=l=>l.normalize("NFKC").trim(),HOLD={有無:"例: 駐車場、車を停め",選択:"例: 席、部屋",数:"例: エアコン+外し",品目:"例: 外に置",発言:"例: 動かな、壊れ"},HANS={有無:"なくてもかまいません",選択:"例: ドラム式=ドラム、縦型",数:"数える単位。例: 台",品目:"例: 物置、自転車",発言:"使いません"};
+  let rows=[];const read=t=>t.split(/\r?\n/).map(line).filter(l=>l&&l[0]!=="#").map(l=>{const[a,k,on,ans,h]=l.split("|").map(x=>x.trim());if(k===undefined){const[b,as]=a.split("=").map(x=>x.trim());return{b,name:as||b}}return{name:a,k,on:on||"",ans:ans||"",h:!!h}});
+  const text=()=>rows.map(r=>r.b?(r.name.trim()===r.b||!r.name.trim()?r.b:r.b+"="+r.name.trim()):[r.name,r.k,r.on,r.ans,...(r.h?["控"]:[])].map(x=>x.replace(/\|/g,"/").trim()).join("|")).join("\n");
+  const inp=(r,k,l,ph)=>{const i=el("input");i.value=r[k];i.placeholder=ph||"";i.setAttribute("aria-label",l);i.oninput=()=>{r[k]=i.value;dirty()};return i},dirty=()=>$("fm").textContent="変更は、まだ反映していません。";
+  const draw=()=>{const hd=el("div","fr fh");for(const t of["","項目の名前","種類","きっかけの言葉","答えの言葉・単位",""])hd.append(el("span","",t));T.replaceChildren(hd,...rows.map((r,i)=>{const d=el("div","fr"),mv=el("span","mv");
+    for(const[t,a,f,off]of[["↑","上へ",()=>rows.splice(i-1,0,rows.splice(i,1)[0]),!i],["↓","下へ",()=>rows.splice(i+1,0,rows.splice(i,1)[0]),i===rows.length-1],["×","消す",()=>rows.splice(i,1)]]){const b=el("button","",t);b.disabled=!!off;b.setAttribute("aria-label",(r.name||"新しい項目")+"を"+a);b.onclick=()=>{f();draw();dirty()};mv.append(b)}
+    d.append(mv,inp(r,"name","項目の名前","項目の名前"));
+    if(r.b)d.append(el("span","bi","専用の読み取り"+(r.name!==r.b?`(${r.b})`:"")));
+    else{const s=el("select");s.setAttribute("aria-label","種類");for(const k of KINDS)s.append(el("option","",k));s.value=r.k;s.onchange=()=>{r.k=s.value;draw();dirty()};
+      const a=inp(r,"ans","答えの言葉",HANS[r.k]);a.disabled=r.k==="発言";const c=el("label"),x=el("input");x.type="checkbox";x.checked=r.h;x.onchange=()=>{r.h=x.checked;dirty()};c.append(x," 個別コピーだけ");c.title="まとめてコピーと記録の項目に入れません";d.append(s,inp(r,"on","きっかけの言葉",HOLD[r.k]),a,c)}
+    return d}));
+    const un=FIELDS.filter(f=>!rows.some(r=>r.b===f[1].normalize("NFKC")));$("fb").replaceChildren(el("option","","用意されている項目を足す…"),...un.map(f=>el("option","",f[1])));$("fb").disabled=!un.length};
+  const load=t=>{rows=read(t);draw()},end=()=>{T.lastElementChild&&T.lastElementChild.querySelector("input").focus()};
+  const apply=()=>{const t=text(),bad=useForm(t);if(bad){$("fm").textContent="まだ反映していません。"+bad.map(b=>b.replace(/^(\d+)行目/,"上から$1番目の項目")).join("。");return false}
+    mem("form",t);for(const k in inputs)delete inputs[k];cur=0;CFG=parseCfg(CFGT,SHOW);$("fm").textContent="反映しました。"+(CFG.bad.length?"「伝えること・確認すること」も直してください: "+CFG.bad.join("。"):"");
+    $("out").replaceChildren();if($("src").value.trim())run(!!(V&&V.live));return true};
+  $("fa").onclick=()=>{rows.push({name:"",k:"有無",on:"",ans:"",h:false});draw();end();dirty()};$("fb").onchange=e=>{const v=e.target.value;if(e.target.selectedIndex){rows.push({b:v.normalize("NFKC"),name:v.normalize("NFKC")});draw();dirty()}};
+  for(const n in FORMS)$("fp").append(el("option","",n));$("fp").onchange=e=>{const v=e.target.value;if(!e.target.selectedIndex)return;e.target.selectedIndex=0;load(FORMS[v]);if(PRESETS[v])$("cfg").value=PRESETS[v];$("fm").textContent=`「${v}」のひな形です。「この項目で使う」を押すと切り替わります。`;pend=v};let pend="";
+  $("fs").onclick=()=>{if(apply()&&pend){CFGT=$("cfg").value;$("cfgs").click();pend=""}};
+  // 設定のファイル。ほかのPCや店舗へ渡せる。会話やお客様の情報は入らない
+  $("fo").onclick=()=>{const a=el("a"),u=URL.createObjectURL(new Blob([JSON.stringify({app:"denwa-memo",v:1,items:FORMT,checks:CFGT},null,1)],{type:"application/json"}));a.href=u;a.download="電話メモ_項目の設定.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);$("fm").textContent="今使っている設定を保存しました。お客様の情報は入っていません。"};
+  $("fi").onchange=async e=>{const f=e.target.files[0];if(!f)return;e.target.value="";let j;try{j=JSON.parse(await f.text())}catch(x){}
+    if(!j||j.app!=="denwa-memo"||typeof j.items!=="string"||typeof j.checks!=="string"||parseForm(j.items).bad.length){$("fm").textContent="このファイルは、電話メモの設定として読めません。";return}
+    load(j.items);$("cfg").value=j.checks;pend="file";$("fm").textContent="読み込みました。「この項目で使う」を押すと切り替わります。"};
+  load(FORMT)}
 // ---- 録音と認識 ----
 {
   const W=new Worker("asr.js",{type:"module"}),warn=t=>$("rw").textContent=t||"",mmss=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
