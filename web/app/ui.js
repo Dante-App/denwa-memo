@@ -150,7 +150,7 @@ function drawFeel(){ // 印象の目安。点数も内容も保存しない
   $("is").textContent=F?"受付フォームを開く":"アイデアを保存する";$("in").textContent=F?"内容が入ったGoogleフォームが別のタブで開きます。確かめて「送信」を押すと届きます。":"このPCに保存します。まとめてファイルにして、担当者に渡してください。";
   const draw=()=>{const a=all();$("il").hidden=!a.length;$("il").firstChild.textContent=`このPCで書いたアイデア(${a.length}件)`;$("io").replaceChildren(...a.map(x=>el("p","",`${x.d} ${x.k}${x.p?" / "+x.p:""}\n${x.x}`)))};
   $("ib").onclick=()=>{$("im").textContent="";draw();D.showModal();$("ix").focus()};$("ic").onclick=()=>D.close();
-  $("is").onclick=()=>{const x={d:iso(new Date()),k:$("ik").value,p:$("ip").value,x:$("ix").value.trim(),v:"ブラウザ版 試作0.2"};if(!x.x){$("im").textContent="内容を書いてください。";return}
+  $("is").onclick=()=>{const x={d:iso(new Date()),k:$("ik").value,p:$("ip").value,x:$("ix").value.trim(),v:"ブラウザ版 試作0.3"};if(!x.x){$("im").textContent="内容を書いてください。";return}
     const bad=ideaCheck(x.x,["name","kana","tel","from","to","company"].map(k=>inputs[k]?.value||""));if(bad.length){$("im").textContent=bad.join("、")+"が入っているようです。消してから進めてください。";return}
     mem("idea",[x,...all()].slice(0,100));$("ix").value="";draw();
     if(F)open(ideaUrl(IDEA_FORM,x),"_blank","noopener");$("im").textContent=F?"別のタブで「送信」を押してください。":"保存しました。"};
@@ -264,6 +264,19 @@ $("note").onclick=()=>{if(!R){say("先に抽出してください");return}
   const w=[],sec=(t,a)=>{if(a.length)w.push("",`■ ${t}`,...a)},ln=x=>`・${x.text}`;w.push(`通話日: ${$("base").value}${V?" "+hm(V.start):""}`,...SHOW.filter(([k])=>!HIDE.has(k)).map(([k])=>`${R.res[k].label}: ${inputs[k].value.trim()||"未確認"}${R.res[k].status==="warn"?"(要確認)":""}`));
   sec("お客様の要望",AN.want.map(ln));sec("お客様の質問",AN.ask.map(x=>ln(x)+(x.state==="ok"?"":"(未回答)")));sec("自分が約束したこと",AN.promise.map(ln));sec("まだ伝えていないこと",AN.tell.filter(x=>!x.ok).map(x=>"・"+x.label));sec("まだ確認していないこと",AN.confirm.filter(x=>!x.ok).map(x=>"・"+x.label+(x.half?"(もう一度)":"")));sec("会話",R.us.map(u=>`${{c:"お客様",o:"自分","?":"―"}[u.who]}: ${u.raw}`));
   const a=el("a"),u=URL.createObjectURL(new Blob(["\ufeff"+w.join("\r\n")],{type:"text/plain"}));a.href=u;a.download=`電話メモ_${$("base").value}_${V?hm(V.start).replace(":",""):"手入力"}.txt`;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);say("記録をダウンロードフォルダーに保存しました"+hidden()+(hidden()?"(会話の欄には残ります)":""))};
+// ---- 試した結果をまとめる。数だけを入れ、通話の内容や直した文字は入れない ----
+const PERF={secs:0,busy:0,took:[]};
+function trial(){
+  stash();const L=CALLS.filter(c=>!c.live),N=new Map(SHOW.map(([k])=>[k,[0,0,0,0,0]]));
+  for(const c of L){const r=pull(c.text??segText(c.lines),iso(c.start)).res;
+    for(const[k]of SHOW){const n=N.get(k),a=fmt(k,r[k].value,opt()).trim(),x=c.LK[k],v=x?x.v.trim():null;if(a)n[0]++;
+      if(!x){if(a)n[4]++}else if(v===a){if(a&&x.s==="ok")n[1]++;else if(a)n[4]++}else if(a)n[2]++;else n[3]++}}
+  const b=navigator.userAgent.match(/(Edg|Chrome|Firefox)\/(\d+)/),t=PERF.took,w=["電話メモの試用結果(数だけ。お客様の情報は入っていません)","版: ブラウザ版 試作0.3",`PC: 同時に動く数 ${navigator.hardwareConcurrency||"不明"}、メモリー ${navigator.deviceMemory?navigator.deviceMemory+"GB(目安)":"不明"}、ブラウザ ${b?b[1].replace("Edg","Edge")+" "+b[2]:"不明"}`,`通話: ${L.length}件`];
+  if(PERF.secs)w.push(`録音ファイル: ${Math.round(PERF.secs)}秒の音声を${PERF.busy.toFixed(1)}秒で処理`);
+  if(t.length)w.push(`通話中: 1つの発言を文字にするまで 平均${(t.reduce((a,c)=>a+c,0)/t.length).toFixed(1)}秒、最長${Math.max(...t).toFixed(1)}秒`);
+  w.push("","項目: 読み取れた通話 / 合っていた / 直した / 空だったので手で入れた / まだ確かめていない",...SHOW.filter(([k])=>N.get(k).some(x=>x)).map(([k,l])=>l+": "+N.get(k).join(" / ")));return w.join("\r\n")}
+$("tr").onclick=async()=>{if(!CALLS.some(c=>!c.live)){$("trm").textContent="まだ通話がありません。録音ファイルか待ち受けで試してから押してください。";return}
+  const t=trial();$("tro").hidden=false;$("tro").value=t;$("trm").textContent=await copy(t)?"コピーしました。下の内容がすべてです。":"コピーできませんでした。下の文字を選んでコピーしてください。"};
 // ---- 取り出す項目の編集 ----
 {const T=$("ft"),line=l=>l.normalize("NFKC").trim(),HOLD={有無:"例: 駐車場、車を停め",選択:"例: 席、部屋",数:"例: エアコン+外し",品目:"例: 外に置",発言:"例: 動かな、壊れ"},HANS={有無:"なくてもかまいません",選択:"例: ドラム式=ドラム、縦型",数:"数える単位。例: 台",品目:"例: 物置、自転車",発言:"使いません"};
   let rows=[];const read=t=>t.split(/\r?\n/).map(line).filter(l=>l&&l[0]!=="#").map(l=>{const[a,k,on,ans,h]=l.split("|").map(x=>x.trim());if(k===undefined){const[b,as]=a.split("=").map(x=>x.trim());return{b,name:as||b}}return{name:a,k,on:on||"",ans:ans||"",h:!!h}});
@@ -339,10 +352,11 @@ $("note").onclick=()=>{if(!R){say("先に抽出してください");return}
     if(m.type==="load"){$("pg").value=m.got/m.all;$("pt").textContent=m.build?"音声認識を組み立てています":`音声認識のデータを受け取っています(${Math.round(m.got/1e6)} / ${Math.round(m.all/1e6)}MB)`}
     else if(m.type==="ready"){mem("ok",1);st="idle";$("rt").textContent=m.threads>1?"":"(ゆっくり動く設定です。画面を開き直すと速くなることがあります)";ui()}
     else if(m.type==="level"){lastBeat=Date.now();m.lv.forEach((v,i)=>{peak[i]=Math.max(peak[i],v);$(["lspk","lmic"][i]).style.width=Math.min(100,Math.sqrt(v)*100)+"%"});
+      if(m.took&&m.took!==PERF.last){PERF.last=m.took;PERF.took.push(m.took);if(PERF.took.length>500)PERF.took.shift()}
       if(st==="on"){const s=(Date.now()-t0)/1000;$("rs").textContent=(m.active?"通話中":"電話を待っています")+(m.lag>8||m.wait>4?"(文字起こしが遅れています)":m.took?`(直前の発言は${m.took.toFixed(1)}秒で文字に)`:"");if(m.active&&s>20)warn(peak[1]<.003?"自分の声が入っていません。マイクの選択を確認してください":"")}}
     else if(m.type==="call"){onCall(m,t0);if(m.kept)redoOK=true;if(!m.live)ui()}
     else if(m.type==="stopped"){st="idle";ui()}
-    else if(m.type==="filed"){st="idle";ui();$("rs").textContent=`完了(${mmss(m.secs)}の音声を${m.busy.toFixed(1)}秒で処理、${m.n}件)`;if(!m.n)say("声を聞き取れませんでした")}
+    else if(m.type==="filed"){st="idle";PERF.secs+=m.secs;PERF.busy+=m.busy;ui();$("rs").textContent=`完了(${mmss(m.secs)}の音声を${m.busy.toFixed(1)}秒で処理、${m.n}件)`;if(!m.n)say("声を聞き取れませんでした")}
     else if(m.type==="redone"){st="idle";ui();const k=run0+"-"+m.id,s=STREAM[k];if(!m.lines||!m.lines.length||!s){warn(m.lines&&s?"声を聞き取れなかったため、前の結果のままです":"やり直せる通話がありません");return}s.lines=m.lines;CALLS.filter(c=>c.parts.some(p=>p.sid===k)).forEach(c=>{if(c===V)stash();delete c.text;refresh(c,true)});list();$("rs").textContent=`やり直しました(${m.busy.toFixed(1)}秒)`}
     else if(m.type==="error"){const was=st;close();st=was==="load"?"need":"idle";ui();if(st==="need"){$("pt").textContent=m.text;$("pb").textContent="もう一度";$("pb").hidden=false}else warn("エラーが起きました: "+m.text)}};
   addEventListener("beforeunload",e=>{if(st==="on"||CALLS.some(c=>!c.done))e.preventDefault()});

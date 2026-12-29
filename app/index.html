@@ -311,6 +311,7 @@ function norm(s){
   s=s.replace(/[〇零一二三四五六七八九十百]+(?=月|日(?!市|町)|時|人|名(?!古)|丁目|番(?!町)|号|階|台|万|半|分|週)/g,kan);
   s=s.replace(/(\d)\s*[ー−‐–—―]\s*(?=\d)/g,"$1-").replace(/丁目の(?=\d+(?!人|台|月|日|時))/g,"丁目").replace(/(\d(?:番地?)?)の(?=\d+(?!人|台|月|日|時))/g,"$1-");
   s=s.replace(/(\d{1,2}月)の?(\d{1,2})日?か(\d{1,2})日?(?=[。、でくがのを]|$)/g,"$1$2日か$3日");
+  s=s.replace(/(丁目の?|番地?の?)([一二三四五六七八九十]+)(?=です|番|号|の|[。、]|$)/g,(m,a,b)=>a.replace(/の$/,"")+kan(b));
   return s;
 }
 function parse(text){
@@ -365,6 +366,16 @@ function extract(text,baseStr,form=[]){
       for(let j=i+1;j<Math.min(us.length,i+8);j++){if(us[j].who!==u.who)continue;if(!only(us[j]))break;p.push(us[j].t.replace(/\D/g,""));const r=telOf(p.join("-"));if(r){add("tel",i,r.v,{notes:["区切って話された番号をつなぎました"]});break}}
     }
   });
+
+  if(!C.tel.length)us.forEach((u,i)=>{const d=u.t.replace(/\D/g,"");if(u.who!=="o"&&d.length>3&&/^[\d\s、。・-]+(?:です|の|、|。)*$/.test(u.t)&&us.slice(Math.max(0,i-3),i).some(x=>x.who==="o"&&/電話番号|ご連絡先/.test(x.t)))extra.tel={i,note:"番号の一部しか聞き取れていません(「"+u.raw.replace(/[。]$/,"").slice(0,16)+"」)"}});
+
+  // 見積金額: 自分が見積もりとして伝えた金額だけ。単価・手数料・他社の金額は拾わない。電卓から入れた金額があれば、画面ではそちらを優先する
+  us.forEach((u,i)=>{if(u.who==="c")return;const T=u.t.replace(/,(?=\d{3})/g,"");
+    if(!/見積|合計|総額|全部で|トータル|税込/.test(T)&&!(i&&us.slice(Math.max(0,i-2),i).some(x=>x.who!=="o"&&/いくら|料金|費用|金額|安く/.test(x.t))))return;
+    for(const m of T.matchAll(/(?:(\d+(?:\.\d+)?)万)?(?:(\d+)千|(\d+))?円/g)){
+      if(!m[1]&&!m[2]&&!m[3])continue;const v=Math.round((+m[1]||0)*1e4+(+m[2]||0)*1e3+(+m[3]||0)),bf=T.slice(0,m.index),cl=bf.split("。").pop(),af=T.slice(m.index+m[0].length);
+      if(v<1e4||/(?:追加|手数料|キャンセル|オプション|段ボール|駐車|内金|手付|他社|他の会社|別途|保険|補償|上限|\d+台|1人|1時間|[~〜-]|から|工事)[^。]{0,8}$/.test(cl)||/^(?:引|割引|値引|安く|お得|のところ|から|[~〜-]|まで|以上|以下|ほど|前後|くらい|ぐらい)/.test(af))continue;
+      add("price",i,String(v),{notes:["会話で伝えた金額です。電卓の合計と見比べてください"]})}});
 
   // 住所
   const RD=[["to",/(?:引っ?越し?先|転居先|移転先|お?届け先|新居|新しい|次の|今度の|行き先)(?:の)?(?:お住まい|ご?住所|お?部屋|おうち|家)?/g],["from",/今(?!度|回|月|週|年|日)|現住所|現在|お住まい|搬出|ご?自宅/g]];
@@ -491,7 +502,9 @@ function extract(text,baseStr,form=[]){
   // 電気工事・特殊品
   const IT=[["エアコン",/エアコン/],["照明",/照明|シーリングライト/],["食洗機",/食洗機|食器洗/],["アンテナ",/アンテナ/],["温水洗浄便座",/ウォシュレット|温水洗浄便座/],["ドラム式洗濯機",/ドラム式/],["ピアノ",/ピアノ/],["金庫",/金庫/]],NG=/ない|ありません|なし|いりません|いらな|不要|結構/;
   const w={};let wi=-1,wc=true;
-  us.forEach((u,i)=>{for(const[n,re]of IT){if(!re.test(u.t))continue;
+  us.forEach((u0,i)=>{const u={...u0,t:u0.t.replace(/\d+台(?:あたり|につき|当たり)?[、は]?\s*[\d,万千]+円/g,"")}; // 「1台1万円」は単価で、台数ではない
+    if(u.who==="o"&&/円/.test(u0.t)&&/料金|費用|追加|見積|かか/.test(u0.t))return;
+    for(const[n,re]of IT){if(!re.test(u.t))continue;
     let cl,by2=true;
     if(u.who==="o"){const r=reply(us,i);if(!r)continue;const neg=NG.test(r.t)||NO.test(r.t);if(!neg&&!YES.test(r.t)&&!/あり|\d台|お願い/.test(r.t))continue;cl=(neg?"ない":"")+u.t+(IT.some(z=>z[1].test(r.t))?"":r.t)}
     else{cl=u.t.split(/[、。]/).filter((p,x,arr)=>re.test(p)||(x&&re.test(arr[x-1])&&!IT.some(z=>z[1].test(p)))).join("");by2=false}
@@ -504,7 +517,7 @@ function extract(text,baseStr,form=[]){
   const strip=s=>s.replace(/^.{1,10}?(?:してる|している|してた|した|いただいた|頂いた)(?=[一-龥])/,"").replace(/^(?:はい|私|わたくし|わたし|名前は|氏名は|契約者は|あ)+[、\s]*/,"").trim();
   const NM="(["+KA+"ぁ-ん]{1,10}?(?:[ ]["+KA+"ぁ-ん]{1,8}?)?)";
   const kata=s=>s.replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96));
-  const BADN=/^(?:漢字|字は|普通|お客|皆|奥|お子|そう|はい|大丈夫|いえ|会社|自分|個人|結構|以上|同じ|お願い|何|どちら|ご主人|旦那|客|神|殿|仕|模)|引っ?越|自己|会社|センター|住所|電話|番号|見積/;
+  const BADN=/^(?:(?:うん|ううん|ええ|あの|えっと|んー?)+$|漢字|字は|普通|お客|皆|奥|お子|そう|はい|大丈夫|いえ|会社|自分|個人|結構|以上|同じ|お願い|何|どちら|ご主人|旦那|客|神|殿|仕|模)|引っ?越|ひっこし|何名|自己|会社|センター|住所|電話|番号|見積/;
   // もう一度かけてきた人の名乗り(「先ほどお電話した高橋です」など)
   const AGAIN=/(?:(?:先ほど|さきほど|先程|さっき|先日|昨日|今朝|前に|以前|折り返し)[^、。]{0,8}?(?:電話|話|連絡|相談|見積もり|見積り)[^、。]{0,6}?(?:した|いただいた|頂いた|もらった|くれた)|(?:先ほど|さきほど|先程|さっき|先日|昨日)の|(?:もしもし|すみません|すいません|たびたび|度々|お世話になっております|お世話になります)[、。]?\s*)([一-龥々ヶ]{1,6}[ぁ-ん]{0,4}?)(?:です|と申し|といい|と言い|ともうし)/,
     BADA=/件|日程|変更|予約|荷物|時間|日時|料金|費用|確認|質問|相談|連絡|急|明日|今日|本人|家内|息子|娘|妻|夫|母|父|話|担当|内容|希望|金額|通り|方$|者$/;
@@ -521,7 +534,9 @@ function extract(text,baseStr,form=[]){
       else if(q){const n=u.t.match(new RegExp("^(?:はい[、。]\\s*)?"+NM+"(?:です|になります|でございます|。|$)"));if(n)put(n[1])}
     }else{
       const y=u.t.match(/(?:フリガナ|ふりがな|読み(?:方|仮名)?)(?:が|は)[、]?([ァ-ヶーぁ-ゖ ]{2,14}?)(?:様|さま|さん|で(?:よろし|お間違|す))/);if(y){put(y[1]);return}
-      const m=u.t.match(new RegExp("(?:^|[、。])\\s*"+NM+"(?:様|さま|さん)"));if(m)put(m[1]);
+      const m=u.t.match(new RegExp("(?:^|[、。])\\s*"+NM+"(?:様|さま|さん)"));if(m){put(m[1]);
+        // お客様の名乗りと字が違うとき(村上と村神など)は、両方を候補に残す
+        const pc=us.slice(Math.max(0,i-2),i).reverse().find(x=>x.who==="c"),k=pc&&pc.t.match(/([一-龥々]{2,5})(?:です|と申します|といいます)[。]?$/);if(k&&!C.name.some(c=>c.i===pc.i)){const z=[2,3,4,5].map(n=>k[1].slice(-n)).find(z=>z.length===m[1].length&&z!==m[1]&&(z[0]===m[1][0]||z.slice(-1)===m[1].slice(-1)));if(z)add("name",pc.i,z)}}
     }
   });
 
@@ -545,9 +560,9 @@ function extract(text,baseStr,form=[]){
   });
 
   // 会社名
-  const CO="["+KA+"A-Za-z0-9&・]",CR=new RegExp("(?:株式会社|有限会社|合同会社)(?!の|が|で|に|は)[ぁ-ん]{0,6}"+CO+"{2,15}?(?=の|に|で|と|が|は|へ|、|。|$)|"+CO+"{2,12}(?:株式会社|有限会社|合同会社|商事|工業|建設|銀行|製作所|電機|物産|製薬|病院)(?!の?(?:向か|隣|近く|前))","g"),coQ=/会社名|会社の名前|社名|法人名|お勤め先は|勤務先は|勤め先は|どちらの会社/;
+  const CO="["+KA+"A-Za-z0-9&・]",CR=new RegExp("(?:株式会社|有限会社|合同会社)(?!の|が|で|に|は)[ぁ-ねは-ん"+KA+"A-Za-z0-9&・]{2,15}?(?=の[一-龥]{1,6}(?:様|と申|です|といい))|(?:株式会社|有限会社|合同会社)(?!の|が|で|に|は)[ぁ-ん]{0,6}"+CO+"{2,15}?(?=の|に|で|と|が|は|へ|、|。|$)|"+CO+"{2,12}(?:株式会社|有限会社|合同会社|商事|工業|建設|銀行|製作所|電機|物産|製薬|病院)(?!の?(?:向か|隣|近く|前))","g"),coQ=/会社名|会社の名前|社名|法人名|お勤め先は|勤務先は|勤め先は|どちらの会社/;
   us.forEach((u,i)=>{if(/センター|お電話ありがとう/.test(u.t))return;let got=false;
-    for(const m of u.t.matchAll(CR)){if(u.who==="o"&&!/様|ですね/.test(u.t))continue;got=true;add("company",i,m[0].trim(),{full:m[0].length>4?1:0})}
+    for(const m of u.t.matchAll(CR)){if(u.who==="o"&&!/様|ですね/.test(u.t))continue;got=true;add("company",i,m[0].trim(),{full:m[0].length>4?1:0,notes:/[一-龥][ぁ-ん]+[一-龥]/.test(m[0].replace(/^(?:株式|有限|合同)会社/,""))?["会社名の字は音だけでは決まりません"]:[]})}
     const q=us.slice(Math.max(0,i-2),i).filter(x=>x.who!=="c").pop();
     if(!got&&u.who!=="o"&&q&&coQ.test(q.t)){const m=u.t.match(new RegExp("^(?:はい[、。]\\s*)?((?:"+CO+"|[ぁ-ん])[ぁ-ん"+KA+"A-Za-z0-9&・]{1,20}?)(?:です|と(?:申|い)|になります|でございます|。|$)"));if(m&&!/^(?:会社|自分|個人|はい|いえ|同じ|自営|無職)/.test(m[1]))add("company",i,m[1])}
   });
@@ -555,16 +570,16 @@ function extract(text,baseStr,form=[]){
   // エアコンの室内機・室外機の位置(階が違うと、部品代や高所作業費がかかる)
   {const S={from:{},to:{}},PL="\\d+階|地面|屋上|ベランダ|バルコニー|壁面|壁|庭|隣の屋根|屋根";let side="from",part=null;
   us.forEach((u,i)=>{
-    const hv=/室内機|室外機|室外器/.test(u.t),r=u.who==="o"?reply(us,i):null;if(/新居|引っ?越し?先|取り?付け|新しい/.test(u.t))side="to";else if(/今の|現住所|取り?外し/.test(u.t))side="from";
+    const hv=/室内機|室外機|室外器/.test(u.t),r=u.who==="o"?reply(us,i):null;if(/取り?付け/.test(u.t)&&/取り?外し/.test(u.t));else if(/新居|引っ?越し?先|取り?付け|新しい/.test(u.t))side="to";else if(/今の|現住所|取り?外し/.test(u.t))side="from";
     const q=!hv&&u.who!=="o"&&part&&i-part.i<=2?part.p:null;if(!hv&&!q)return;
-    const L={};for(const m of u.t.matchAll(new RegExp("(室内機|室外[機器])[^。]{0,8}?("+PL+")(?:の?(ベランダ|バルコニー|地面|庭|壁面|屋根))?","g")))L[m[1]==="室内機"?"in":"out"]=m[2]+(m[3]?"の"+m[3]:"");
+    let said=false;const L={};for(const m of u.t.matchAll(new RegExp("(室内機|室外[機器])[^。]{0,8}?("+PL+")(?:の?(ベランダ|バルコニー|地面|庭|壁面|屋根))?","g")))L[m[1]==="室内機"?"in":"out"]=m[2]+(m[3]?"の"+m[3]:"");
     if(L.out&&!L.in){const m=u.t.slice(0,u.t.search(/室外[機器]/)).match(/(\d+階)/);if(m)L.in=m[1]}
     if(q){const m=u.t.match(new RegExp("("+PL+")(?:の?(ベランダ|バルコニー|地面|庭|壁面|屋根))?"));if(m)L[q]=m[1]+(m[2]?"の"+m[2]:"");else if(/同じ階/.test(u.t)&&S[side].in)L[q]=S[side].in}
-    if(u.who==="o"){const a=/室内機/.test(u.t),b=/室外[機器]/.test(u.t);part=/か[。?]?$|は[。?]?$/.test(u.t)?{i,p:b&&!a?"out":a&&!b?"in":"out"}:null;if(!r||!YES.test(r.t)||!Object.keys(L).length)return}
+    if(u.who==="o"){const a=/室内機/.test(u.t),b=/室外[機器]/.test(u.t);part=/か[。?]?$|は[。?]?$/.test(u.t)?{i,p:b&&!a?"out":a&&!b?"in":"out"}:null;const ks=Object.keys(L),m=r&&ks.length===1&&r.t.match(new RegExp("("+PL+")(?:の?(ベランダ|バルコニー|地面|庭|壁面|屋根))?"));if(m){L[ks[0]]=m[1]+(m[2]?"の"+m[2]:"");said=true}else if(!r||!YES.test(r.t)||!ks.length)return}
     else if(!Object.keys(L).length)return;
     const s=Object.assign(S[side],L),fl=x=>x&&(x.match(/(\d+)階/)||[])[1],d=fl(s.in)&&fl(s.out)&&fl(s.in)!==fl(s.out),low=fl(s.in)>1&&/^(?:地面|庭)/.test(s.out||"");
     const one=(x,n)=>x.in||x.out?n+"室内機"+(x.in||"未確認")+"・室外機"+(x.out||"未確認"):"",both=(S.from.in||S.from.out)&&(S.to.in||S.to.out);
-    const c=add("acpos",i,[one(S.from,both?"現住所: ":""),one(S.to,both?"引っ越し先: ":side==="to"?"引っ越し先: ":"")].filter(Boolean).join("、"),{full:(s.in?1:0)+(s.out?2:0)+(both?2:0),notes:d||low?["階が違います。配管の追加と高所作業の費用を確かめてください"]:[]});c.up=d||low;
+    const c=add("acpos",i,[one(S.from,both?"現住所: ":""),one(S.to,both?"引っ越し先: ":side==="to"?"引っ越し先: ":"")].filter(Boolean).join("、"),{full:(s.in?1:0)+(s.out?2:0)+(both?2:0),notes:d||low?["階が違います。配管の追加と高所作業の費用を確かめてください"]:[]});c.up=d||low;if(said)c.conf=false;
   })}
 
   // 自分で作った項目

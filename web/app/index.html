@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<header><h1>電話メモ</h1><p>ブラウザ版 試作0.2。音声と文字はこのPCの外へ送信されません。画面を閉じると消えます。</p><button id="ib">アイデアを送る</button><a href="help.html" target="_blank" rel="noopener">使い方</a></header>
+<header><h1>電話メモ</h1><p>ブラウザ版 試作0.3。音声と文字はこのPCの外へ送信されません。画面を閉じると消えます。</p><button id="ib">アイデアを送る</button><a href="help.html" target="_blank" rel="noopener">使い方</a></header>
 <section id="rec">
   <div id="prep" hidden><div class="row flush"><button class="main" id="pb">音声認識の準備をする</button><span id="pt" role="status">最初に1回だけ、音声認識のデータ(約450MB)を受け取ります。</span></div><progress id="pg" value="0" max="1" aria-label="準備の進み具合"></progress></div>
   <div id="ctl" hidden><div class="row flush"><button class="main" id="go" disabled>待ち受けを始める</button><button id="cut" disabled>ここで通話を区切る</button><span id="rs" role="status"></span><span id="rt" class="hint"></span><span id="rw" role="alert"></span></div>
@@ -80,7 +80,9 @@
   <p class="setrow"><label for="close">終わりのあいさつ</label><br><input id="close" class="w100"></p>
   <p><label for="ac">あいさつの後、終わりとみなす無音</label><input type="number" id="ac" min="2" max="60" step="1"><label for="qt">あいさつがないとき</label><input type="number" id="qt" min="15" max="600" step="5">秒</p>
   <p><label><input type="checkbox" id="fon"> 通話の後に、お客様に与えた印象の目安を出す</label></p>
-  <h3>採点の目標</h3><div id="tg"></div><button id="tgr">目標を初期値に戻す</button></div>
+  <h3>採点の目標</h3><div id="tg"></div><button id="tgr">目標を初期値に戻す</button>
+  <h3>試した結果を伝える</h3><p class="hint">合っていた項目と直した項目の数、処理の速さをまとめます。お名前や会話の文字は入りません。「入力済みを消す」の前に押してください。</p>
+  <button id="tr">試した結果をコピー</button><p id="trm" class="hint" role="status"></p><textarea id="tro" readonly hidden aria-label="試した結果"></textarea></div>
   <div><h3>伝えること・確認すること</h3><p class="hint">「種類|表示する文|きっかけの言葉|済みとみなす言葉」の順に、1行に1つ書きます。言葉は「、」で区切ります。</p>
   <textarea id="cfg" aria-label="伝えること・確認することの設定"></textarea><div class="row"><button id="cfgs" class="main">この内容で使う</button><select id="preset" aria-label="ひな形"><option value="">ひな形を選ぶ</option></select></div><div id="cfgm" class="hint" role="status"></div></div></div></details>
 <dialog id="idea" aria-labelledby="ih"><h2 id="ih">アイデアを送る</h2>

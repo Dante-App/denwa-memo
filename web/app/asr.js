@@ -66,12 +66,20 @@ class Lane{
   flush(){const s=this.gate.flush(this.n);return s?this.cut(s):[]}
 }
 // ---- 待ち受け ----
+// 雑音が「うん」などの短い返事に化けると、確認した印が誤って付く。その人のふだんの声よりずっと小さい短い返事は捨てる
+const loud=x=>{const n=320,r=[];for(let i=0;i+n<=x.length;i+=n){let s=0;for(let j=0;j<n;j++)s+=x[i+j]**2;r.push(Math.sqrt(s/n))}const T=r.sort((p,q)=>q-p).slice(0,6);return T.length?T.reduce((p,q)=>p+q,0)/T.length:0}; // 大きい所の約0.1秒。短い「はい」も正しく測れる
+class Ghost{
+  constructor(){this.v={}}
+  drop(who,tx,x){const t=tx.replace(/[\s、。,.!?！？ー]/g,"");if(!t)return true;const l=loud(x),h=this.v[who]??=[];
+    if(t.length>=5){h.push(l);if(h.length>15)h.shift();return false}
+    if(t.length>3||/\d/.test(t)||h.length<1)return false;const m=[...h].sort((p,q)=>p-q)[h.length>>1];return l<m*.4}
+}
 const line=(q,tx)=>({t:Math.round(q.t*100)/100,d:Math.round(q.d*100)/100,who:q.who,text:tx,...voice(q.x)});
 class Session{
-  constructor(live,whos,single){this.live=live;this.single=single;this.lanes=whos.map(w=>new Lane(w));this.q=[];this.stop=false;this.lv=[0,0];this.lt=0;this.first={};
+  constructor(live,whos,single){this.live=live;this.single=single;this.lanes=whos.map(w=>new Lane(w));this.q=[];this.stop=false;this.lv=[0,0];this.lt=0;this.first={};this.ghost=new Ghost();
     this.calls=new Calls(c=>{if(cfg.keep){this.first[c.id]??=Math.max(0,(c.lines[0].t-1)*SR);if(!c.live)kept={id:c.id,from:this.first[c.id],pcm:this.lanes.map(l=>[l.who,Int16Array.from(l.get(this.first[c.id],l.n),v=>v*32768)])}}post("call",{...c,file:!live,kept:!c.live&&cfg.keep})},rule);this.out=[]}
   feed(a){a.forEach((c,i)=>{this.lanes[i].push(c);let m=0;for(const v of c)m=Math.max(m,Math.abs(v));this.lv[i]=Math.max(this.lv[i],m/32768)});this.wake?.()}
-  async one(q){const c=performance.now(),t=await text(q.x);this.took=performance.now()-c;busyMs+=this.took;return t}
+  async one(q){const c=performance.now(),t0=await text(q.x),t=this.ghost.drop(q.who,t0,q.x)?"":t0;this.took=performance.now()-c;busyMs+=this.took;return t}
   async pump(){ // たまった発言を1つだけ文字にする
     const now=Math.max(...this.lanes.map(l=>l.at))/SR;this.q.sort((a,b)=>a.t-b.t);
     if(this.single){const q=this.q.shift();if(!q)return false;const t=await this.one(q);if(t)this.out.push(line(q,t));return true}
