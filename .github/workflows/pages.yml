@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false }
-      - run: node test.js && node test_calls.mjs && node test_security.mjs
+      - run: node test.js && node test_talk.js && node test_calls.mjs && node test_security.mjs
       - name: 音声認識のデータを受け取る(SHA-256で確認)
         run: python3 app/setup.py
       - name: モデルを層ごとに分ける(メモリーを減らすため)
