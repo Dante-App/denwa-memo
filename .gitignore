@@ -8,3 +8,4 @@ rokuon/
 *.part
 __pycache__/
 .venv/
+*.pptx
