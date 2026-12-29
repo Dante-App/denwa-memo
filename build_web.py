@@ -34,7 +34,8 @@ if __name__ == "__main__":
     # 部品を保存する入れ物の名前を中身に合わせ、更新が必ず届くようにする
     d = hashlib.sha256(b"".join(p.read_bytes() for p in sorted((OUT / "app").glob("*.*")))).hexdigest()[:10]
     p = OUT / "app/sw.js"; p.write_text(p.read_text("utf-8").replace("denwa-app-1", "denwa-app-" + d), "utf-8")
-    (OUT / "_headers").write_text("/app/*\n  Cross-Origin-Opener-Policy: same-origin\n  Cross-Origin-Embedder-Policy: require-corp\n  X-Content-Type-Options: nosniff\n  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'\n")
+    sw = p.read_text("utf-8"); csp = re.search(r'const CSP="([^"]*)"', sw)[1]
+    (OUT / "_headers").write_text("/app/*\n" + "".join(f"  {k}: {csp if v == 'CSP' else v[1:-1]}\n" for k, v in re.findall(r'"([A-Za-z-]+)":("[^"]*"|CSP)', sw)))
     (OUT / ".nojekyll").write_text("")
     a = [p for p in OUT.rglob("*") if p.is_file()]
     print(len(a), "ファイル", round(sum(p.stat().st_size for p in a) / 1e6), "MB、最大", round(max(p.stat().st_size for p in a) / 1048576, 1), "MiB")

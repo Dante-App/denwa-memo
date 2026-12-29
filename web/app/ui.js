@@ -288,7 +288,9 @@ $("note").onclick=()=>{if(!R){say("先に抽出してください");return}
   load(FORMT)}
 // ---- 録音と認識 ----
 {
-  const W=new Worker("asr.js",{type:"module"}),warn=t=>$("rw").textContent=t||"";
+  // 動かしてよいプログラムを、この2つの名前だけに限る
+  const TT=self.trustedTypes?.createPolicy("denwa",{createScriptURL:s=>{if(s==="asr.js"||s==="sw.js")return s;throw new TypeError("許可していないプログラムです")}}),js=s=>TT?TT.createScriptURL(s):s;
+  const W=new Worker(js("asr.js"),{type:"module"}),warn=t=>$("rw").textContent=t||"";
   let st="load",ctx=null,streams=[],t0=0,fileT=0,quiet=[0,0],peak=[0,0],lastBeat=0;
   const TH=[0,.4,.25,.15,.1,.05],S=Object.assign({th:4,sil:.6,keep:false},mem("rec")||{}),RD={greet:"お電話ありがとうございます、お電話いただきありがとうございます",close:"失礼いたします、失礼します、失礼致します、しつれいいたします、しつれいします、ありがとうございました、ごめんください",afterClose:5,quiet:60},Q=Object.assign({},RD,mem("rule")||{});
   const send=()=>{$("thv").textContent=["","低い","やや低い","ふつう","高い(標準)","とても高い"][S.th];$("silv").textContent=S.sil.toFixed(1)+"秒";mem("rec",S);mem("rule",Q);W.postMessage({type:"cfg",cfg:{th:TH[S.th],sil:S.sil,keep:S.keep},rule:Q});if(!S.keep)$("redo").disabled=true};
@@ -343,8 +345,8 @@ $("note").onclick=()=>{if(!R){say("先に抽出してください");return}
   navigator.mediaDevices?.addEventListener?.("devicechange",dev);
   (async()=>{
     // 音声認識を速くする設定が入るのは、2回目に開いたときから。初回だけ自動で開き直す
-    if(!crossOriginIsolated&&navigator.serviceWorker){try{await navigator.serviceWorker.register("sw.js");await navigator.serviceWorker.ready;if(!sessionStorage.getItem("cx-re")){sessionStorage.setItem("cx-re","1");location.reload();return}}catch(e){}}
-    else if(navigator.serviceWorker)navigator.serviceWorker.register("sw.js").catch(()=>{});
+    if(!crossOriginIsolated&&navigator.serviceWorker){try{await navigator.serviceWorker.register(js("sw.js"));await navigator.serviceWorker.ready;if(!sessionStorage.getItem("cx-re")){sessionStorage.setItem("cx-re","1");location.reload();return}}catch(e){}}
+    else if(navigator.serviceWorker)navigator.serviceWorker.register(js("sw.js")).catch(()=>{});
     list();ui();dev();fetch("jusho.txt").then(r=>{if(!r.ok)throw 0;return r.text()}).then(loadAddr).catch(()=>warn("住所データを読めませんでした。住所の照合なしで動きます"));
     if(mem("ok"))load();else{st="need";ui()}})()
 }

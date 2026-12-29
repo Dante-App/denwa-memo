@@ -7,3 +7,4 @@ rokuon/
 *.pdf
 *.part
 __pycache__/
+.venv/
