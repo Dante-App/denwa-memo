@@ -15,7 +15,7 @@ jobs:
       - name: 音声認識のデータを受け取る(SHA-256で確認)
         run: python3 app/setup.py
       - name: モデルを層ごとに分ける(メモリーを減らすため)
-        run: python3 -m venv .venv && .venv/bin/pip install -q --require-hashes --only-binary=:all: -r requirements.txt && .venv/bin/python split_model.py model/model.int8.onnx model
+        run: 'python3 -m venv .venv && .venv/bin/pip install -q --require-hashes --only-binary=:all: -r requirements.txt && .venv/bin/python split_model.py model/model.int8.onnx model'
       - run: npm ci --ignore-scripts && npm audit --audit-level=high
       - run: python3 build_web.py model node_modules/onnxruntime-web/dist
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
