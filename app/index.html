@@ -699,6 +699,18 @@ function analyze(us,res,cfg){
   for(const x of cfg.confirm){if(x.on.length&&!has(x.on,()=>true))continue;const d=has(x.ok,()=>true);a.confirm.push({label:x.label,ok:!!d,i:d?d.i:null})}
   return a;
 }
+// ---- アイデアを送る前の確認 ----
+// お客様の情報らしいものを返す。vals=表示中の通話から取り出した値
+function ideaCheck(s,vals=[]){
+  const t=s.normalize("NFKC"),z=t.replace(/[\s\-‐-―ー−]/g,""),o=[];
+  if(/(?<!\d)0\d{9,10}(?!\d)/.test(z))o.push("電話番号");if(/[\w.+-]+@[\w-]+\.\w/.test(t))o.push("メールアドレス");if(/〒|(?<![\d\-‐-―ー−])\d{3}[-‐-―ー−]\d{4}(?![\d\-‐-―ー−])/.test(t))o.push("郵便番号");
+  if(/[一-龥]{1,4}[市区町村郡][^\s、。]{0,12}?\d+(?:丁目|番|[-‐-―ー−の]\d)/.test(t))o.push("住所");
+  if(/(?<!お客|客|皆|お世話|同|模)(?:[一-龥]{2,4}|[ァ-ヴー]{2,6})\s?様(?!子|式|々|相|態)/.test(t.replace(/お客様|顧客様|皆様|奥様|担当者様|利用者様|ご家族様/g,"")))o.push("「○○様」という名前");
+  for(const v of vals){const w=String(v||"").normalize("NFKC").replace(/\s/g,"");if(w.length>=2&&t.replace(/\s/g,"").includes(w)){o.push("表示中のお客様の情報「"+v+"」");break}}
+  return o}
+// 受付フォームのアドレスに、書いた内容を入れる
+function ideaUrl(base,x){let u;try{u=new URL(base)}catch(e){return null}if(u.origin!=="https://docs.google.com"||!u.pathname.startsWith("/forms/"))return null;
+  const m={KIND:x.k,PLACE:x.p,TEXT:x.x,VER:x.v},q=[...u.searchParams];if(!q.some(([,v])=>v==="TEXT"))return null;u.search="";for(const[k,v]of q)u.searchParams.append(k,Object.hasOwn(m,v)?m[v]:v);return u.href}
 // ---- 時間と話し方 ----
 const TOPIC=[["氏名・連絡先",/名前|氏名|と申し|電話番号|携帯|フリガナ|様です|0\d{1,4}[-\d]{6,}/g],["住所",/住所|郵便|引っ?越し先|丁目|\d-\d|階|エレベーター|[一-龥]{2,}[市区]/g],["日程",/日にち|\d+月|\d+日|曜|午前|午後|\d時|何時|希望日/g],["費用",/費用|負担|料金|金額|\d円|万円|支払|請求|割引|手数料|いくら/g],["荷物・工事",/荷物|エアコン|冷蔵庫|洗濯機|家具|家電|照明|ピアノ|段ボール|\d台/g]];
 const vol=s=>s.normalize("NFKC").replace(/[^\p{L}\p{N}]/gu,"").length,med=a=>{if(!a.length)return null;a=[...a].sort((x,y)=>x-y);const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};

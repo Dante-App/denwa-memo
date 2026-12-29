@@ -68,14 +68,14 @@ button:disabled{opacity:.5;cursor:default}button.stop{background:#a32a2a;border-
 .u .cutb{display:none;font-size:12px;padding:0 7px;margin-left:8px}.u:hover .cutb,.u:focus-within .cutb,.u.hit .cutb{display:inline-block}
 .f.non{padding:4px 6px;grid-template-columns:9.5em minmax(0,1fr) auto auto}.f.non .d{grid-column:4;grid-row:1}.f.non input{padding:2px 10px}.f.non .b button{padding:2px 10px}.f .n small{display:block;font-weight:400;font-size:11px;color:var(--sub);line-height:1.3}
 .fr{display:grid;grid-template-columns:auto 12em 5.5em minmax(0,3fr) minmax(0,3fr) 11em;gap:6px;align-items:center;padding:4px 0;border-top:1px solid var(--line)}.fr input:not([type=checkbox]),.fr select{width:100%;padding:3px 8px;font-size:14px}.fr .mv{display:flex;gap:3px}.fr .mv button{padding:1px 7px}.fr .bi{grid-column:3/7;font-size:13px;color:var(--sub)}
-#ft1{font-size:15px}#ft1 b{font-size:40px;line-height:1.1;margin-right:4px}#ftx{margin:4px 0 8px;font-weight:600}.fe{border-top:1px solid var(--line);padding:6px 0;font-size:14px}.fe button{border:0;background:none;padding:0;text-align:left;color:inherit;overflow-wrap:anywhere}.fe button:hover{text-decoration:underline}.fe .pr{display:block;color:var(--sub);font-size:13px;margin-left:1.2em}
+#idea{border:1px solid var(--line);border-radius:8px;padding:16px;width:min(560px,94vw);color:inherit}#idea::backdrop{background:#0006}#idea textarea{width:100%;font:inherit;padding:8px;margin-top:4px}#im{color:var(--warn);font-size:14px;min-height:1.4em}#io p{margin:6px 0;font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap}#ft1{font-size:15px}#ft1 b{font-size:40px;line-height:1.1;margin-right:4px}#ftx{margin:4px 0 8px;font-weight:600}.fe{border-top:1px solid var(--line);padding:6px 0;font-size:14px}.fe button{border:0;background:none;padding:0;text-align:left;color:inherit;overflow-wrap:anywhere}.fe button:hover{text-decoration:underline}.fe .pr{display:block;color:var(--sub);font-size:13px;margin-left:1.2em}
 .fh{font-size:12px;font-weight:600;color:var(--sub);border:0}.fh>:first-child{width:84px}
 @media(max-width:900px){.fh{display:none!important}.fr{grid-template-columns:auto minmax(0,1fr) 5.5em}.fr>:nth-child(n+4){grid-column:1/4}.fr .bi{grid-column:1/4}}
 @media(max-width:640px){.f.non{grid-template-columns:minmax(0,1fr) auto}.f.non .d{grid-column:2;grid-row:1}.f.non .n{grid-column:1}#calls{width:calc(100% - 24px)}}
 </style>
 </head>
 <body>
-<header><h1>電話メモ</h1><p>ブラウザ版 試作0.2。音声と文字はこのPCの外へ送信されません。画面を閉じると消えます。</p><a href="../index.html" target="_blank" rel="noopener">使い方</a></header>
+<header><h1>電話メモ</h1><p>ブラウザ版 試作0.2。音声と文字はこのPCの外へ送信されません。画面を閉じると消えます。</p><button id="ib">アイデアを送る</button><a href="../index.html" target="_blank" rel="noopener">使い方</a></header>
 <section id="rec">
   <div id="prep" hidden><div class="row" style="margin-top:0"><button class="main" id="pb">音声認識の準備をする</button><span id="pt" role="status">最初に1回だけ、音声認識のデータ(約450MB)を受け取ります。</span></div><progress id="pg" value="0" max="1" aria-label="準備の進み具合"></progress></div>
   <div id="ctl" hidden><div class="row" style="margin-top:0"><button class="main" id="go" disabled>待ち受けを始める</button><button id="cut" disabled>ここで通話を区切る</button><span id="rs" role="status"></span><span id="rt" class="hint"></span><span id="rw" role="alert"></span></div>
@@ -145,7 +145,16 @@ button:disabled{opacity:.5;cursor:default}button.stop{background:#a32a2a;border-
   <h3>採点の目標</h3><div id="tg"></div><button id="tgr">目標を初期値に戻す</button></div>
   <div><h3>伝えること・確認すること</h3><p class="hint">「種類|表示する文|きっかけの言葉|済みとみなす言葉」の順に、1行に1つ書きます。言葉は「、」で区切ります。</p>
   <textarea id="cfg" aria-label="伝えること・確認することの設定"></textarea><div class="row"><button id="cfgs" class="main">この内容で使う</button><select id="preset" aria-label="ひな形"><option value="">ひな形を選ぶ</option></select></div><div id="cfgm" class="hint" role="status"></div></div></div></details>
+<dialog id="idea" aria-labelledby="ih"><h2 id="ih">アイデアを送る</h2>
+  <p class="hint">使いにくい所や、こうなると楽になるという案を書いてください。<b>お客様の情報や通話の内容は書かないでください。</b>通話の音声や文字が付くことはありません。</p>
+  <div class="row"><label>種類 <select id="ik"><option>使いにくい</option><option>こうしてほしい</option><option>間違い・不具合</option><option>その他</option></select></label>
+  <label>画面の場所 <select id="ip"><option value="">指定なし</option><option>待ち受け・通話の一覧</option><option>会話の文字</option><option>取り出した項目・コピー</option><option>伝えること・確認すること</option><option>電卓</option><option>時間と話し方・印象</option><option>設定</option></select></label></div>
+  <label for="ix">内容(500文字まで)</label><textarea id="ix" maxlength="500" rows="5" placeholder="例: 住所をコピーした後、次の項目へ自動で進んでほしい"></textarea>
+  <div id="im" role="status"></div>
+  <div class="row"><button id="is" class="main"></button><button id="ic">閉じる</button></div><p class="hint" id="in"></p>
+  <details id="il" hidden><summary></summary><div id="io"></div><div class="row"><button id="if">ファイルに保存</button><button id="iw">この一覧を消す</button></div></details></dialog>
 <script src="engine.js"></script>
+<script src="idea.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>

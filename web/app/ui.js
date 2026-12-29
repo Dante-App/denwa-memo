@@ -145,6 +145,17 @@ function drawFeel(){ // 印象の目安。点数も内容も保存しない
     d.append(el("span","tag "+(x.v>0?"ok":x.v<0?"warn":"none"),{不満:"不満かも",不安:"不安かも",安心:"安心・満足",お礼:"お礼",声:"声が強くなった"}[x.kind])," ",b);
     const n=[x.strong&&x.kind!=="声"?"声も、ふだんより高く大きくなっています":"",x.kind==="声"?"言葉からは理由が分かりません。喜びや急ぎ、周囲の音のこともあります":"",x.care===true?"この後、受け止めています":x.care===false?"この後、受け止める言葉がありません":""].filter(Boolean).join("。");
     if(x.q!=null){const p=el("button","pr","直前の自分:「"+cut(R.us[x.q].raw)+"」");p.onclick=()=>show(x.q);d.append(p)}if(n)d.append(el("span","pr",n+"。"));return d}):[el("p","hint","気持ちがはっきり分かる言葉や、声の大きな変化はありませんでした。")]))}
+// ---- アイデア。この画面からは送信せず、受付フォームに書き写して開くだけ。送るのは本人 ----
+{const F=ideaUrl(IDEA_FORM,{k:"",p:"",x:"",v:""})!=null,all=()=>mem("idea")||[],D=$("idea");
+  $("is").textContent=F?"受付フォームを開く":"アイデアを保存する";$("in").textContent=F?"内容が入ったGoogleフォームが別のタブで開きます。確かめて「送信」を押すと届きます。":"このPCに保存します。まとめてファイルにして、担当者に渡してください。";
+  const draw=()=>{const a=all();$("il").hidden=!a.length;$("il").firstChild.textContent=`このPCで書いたアイデア(${a.length}件)`;$("io").replaceChildren(...a.map(x=>el("p","",`${x.d} ${x.k}${x.p?" / "+x.p:""}\n${x.x}`)))};
+  $("ib").onclick=()=>{$("im").textContent="";draw();D.showModal();$("ix").focus()};$("ic").onclick=()=>D.close();
+  $("is").onclick=()=>{const x={d:iso(new Date()),k:$("ik").value,p:$("ip").value,x:$("ix").value.trim(),v:"ブラウザ版 試作0.2"};if(!x.x){$("im").textContent="内容を書いてください。";return}
+    const bad=ideaCheck(x.x,["name","kana","tel","from","to","company"].map(k=>inputs[k]?.value||""));if(bad.length){$("im").textContent=bad.join("、")+"が入っているようです。消してから進めてください。";return}
+    mem("idea",[x,...all()].slice(0,100));$("ix").value="";draw();
+    if(F)open(ideaUrl(IDEA_FORM,x),"_blank","noopener");$("im").textContent=F?"別のタブで「送信」を押してください。":"保存しました。"};
+  $("if").onclick=()=>{const a=el("a"),q=s=>'"'+(/^[=+\-@]/.test(s)?"'":"")+s.replace(/"/g,'""')+'"',u=URL.createObjectURL(new Blob(["\ufeff"+["日付,種類,画面の場所,内容,版",...all().map(x=>[x.d,x.k,x.p,x.x,x.v].map(q).join(","))].join("\r\n")],{type:"text/csv"}));a.href=u;a.download="電話メモ_アイデア.csv";a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
+  let sure=0;$("iw").onclick=()=>{if(Date.now()-sure>4000){sure=Date.now();$("iw").textContent="もう一度押すと消えます";setTimeout(()=>$("iw").textContent="この一覧を消す",4000);return}mem("idea",null);sure=0;draw()}}
 const mmss=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
 $("fon").checked=mem("feel")!==false;$("fon").onchange=()=>{mem("feel",$("fon").checked?null:false);if(R&&SEG)drawScore()};
 function hist(){const h=mem("scores")||[];$("hist").textContent=h.length?h.slice(-10).map(x=>x.s).join(" → ")+(h.length>1?`(平均 ${Math.round(h.reduce((a,x)=>a+x.s,0)/h.length)}点、${h.length}回)`:""):"まだありません";$("noHist").disabled=!h.length}

@@ -2,7 +2,7 @@ const fs=require("fs"),vm=require("vm");
 const h=fs.readFileSync(__dirname+"/app/index.html","utf8");
 const eng=h.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
 const sam=h.match(/const SAMPLES=[\s\S]*?\]\];/)[0];
-const {extract,SAMPLES,loadAddr,checkAddr,calc,taxIn,taxOut,parseCfg,PRESETS,analyze,metrics,score,TARGET,modelTarget,parse,parseForm,FORMS,kanjiOf,feel}=vm.runInNewContext(eng+sam+";({extract,SAMPLES,loadAddr,checkAddr,calc,taxIn,taxOut,parseCfg,PRESETS,analyze,metrics,score,TARGET,modelTarget,parse,parseForm,FORMS,kanjiOf,feel})",{});
+const {extract,SAMPLES,loadAddr,checkAddr,calc,taxIn,taxOut,parseCfg,PRESETS,analyze,metrics,score,TARGET,modelTarget,parse,parseForm,FORMS,kanjiOf,feel,ideaCheck,ideaUrl}=vm.runInNewContext(eng+sam+";({extract,SAMPLES,loadAddr,checkAddr,calc,taxIn,taxOut,parseCfg,PRESETS,analyze,metrics,score,TARGET,modelTarget,parse,parseForm,FORMS,kanjiOf,feel,ideaCheck,ideaUrl})",{URL,Object});
 let ng=0,n=0;
 function T(name,text,exp){const r=extract(text,"2026-12-27").res;for(const k in exp){n++;let[v,s]=[].concat(exp[k]);if(r[k].value!==v||(s&&r[k].status!==s)){ng++;console.log("NG",name,k,"| 期待",v,s||"","| 結果",r[k].value,r[k].status,r[k].notes.join("/"))}}}
 module.exports={parseCfg,PRESETS,analyze,metrics,score,TARGET,modelTarget,T,extract,SAMPLES,checkAddr};
@@ -158,4 +158,10 @@ for(const[s,k]of[["さっきも言いましたよね","不満"],["ちょっと�
 E("良い応対が上",a.total>b.total+25&&a.react>b.react,true);E("受け止め",[a.ev[0].care,b.ev[0].care,b.ev[1].care],[true,false,false]);E("持ち直し",/最後は前向き/.test(a.text),true);
 const c="自:お電話ありがとうございます\n客:引っ越しの見積もりです\n客:住所は横浜です\n客:荷物は少なめです\n客:来月の予定です\n客:エアコンはそのままです\n客:はい一人暮らしです\n自:ありがとうございます";E("声の変化",F(c,{5:{f0:84,e:-20}}).ev.map(x=>[x.i,x.kind,x.v]),[[5,"声",0]]);E("声の変化なし",F(c).ev.length,0);E("大きいだけの小さな差は出さない",F(c,{5:{e:-22}}).ev.length,0);E("声が測れなくても動く",F(c,{0:{sd:null,f0:null,e:null},7:{sd:null,f0:null}}).axes[0].s,null);
 E("片方だけ",F("客:もしもし\n客:聞こえますか"),null)}
+// ---- アイデア ----
+for(const[s,b]of[["住所をコピーした後、次の項目へ自動で進んでほしい",0],["お客様の名前が見にくい",0],["通話が10件を超えると様子がおかしい。1-2秒遅れる",0],["電卓の税込みを10%で出したい。例: 12,000円",0],["入力の様式を社内システム様式にしてほしい",0],["1丁目2番のような番地が直らない",0],["複数の同様の項目",0],["090-1234-5678が読めない",1],["0 9 0 1 2 3 4 5 6 7 8",1],["高橋様の住所が違う",1],["タカハシ様が違う",1],["横浜市港北区日吉3-2-5が違う",1],["〒223-0061",1],["a@example.com",1],["山田太郎さんが違う",1]])E("お客様の情報 "+s,ideaCheck(s,["山田太郎","",null]).length>0,!!b);
+E("お客様の情報の種類",[ideaCheck("090-1234-5678"),ideaCheck("郵便番号223-0061が出ない")],[["電話番号"],["郵便番号"]]);
+{const b="https://docs.google.com/forms/d/e/1KINDx/viewform?usp=pp_url&entry.1=KIND&entry.2=PLACE&entry.3=TEXT&entry.4=VER",u=new URL(ideaUrl(b,{k:"その他",p:"",x:"A&B=C\n#2 + $& TEXT",v:"0.2"}));
+E("フォームへ書き写し",[u.pathname,u.searchParams.get("entry.1"),u.searchParams.get("entry.3"),u.searchParams.get("entry.4")],["/forms/d/e/1KINDx/viewform","その他","A&B=C\n#2 + $& TEXT","0.2"]);E("別のサイトは使わない",[ideaUrl("https://example.com/forms/?a=TEXT",{}),ideaUrl("",{}),ideaUrl("javascript:1",{})],[null,null,null]);
+const src=fs.readFileSync(__dirname+"/web/app/idea.js","utf8").match(/IDEA_FORM="(.*)"/)[1];E("受付フォームの設定",src===""||ideaUrl(src,{k:"",p:"",x:"",v:""})!=null,true)}
 console.log(`${n-ng}/${n} 一致`);
