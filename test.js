@@ -2,7 +2,7 @@ const fs=require("fs"),vm=require("vm");
 const h=fs.readFileSync(__dirname+"/app/index.html","utf8");
 const eng=h.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
 const sam=h.match(/const SAMPLES=[\s\S]*?\]\];/)[0];
-const {extract,SAMPLES,loadAddr,checkAddr,calc,taxIn,taxOut,parseCfg,PRESETS,analyze,metrics,score,TARGET,modelTarget,parse,parseForm,FORMS,kanjiOf}=vm.runInNewContext(eng+sam+";({extract,SAMPLES,loadAddr,checkAddr,calc,taxIn,taxOut,parseCfg,PRESETS,analyze,metrics,score,TARGET,modelTarget,parse,parseForm,FORMS,kanjiOf})",{});
+const {extract,SAMPLES,loadAddr,checkAddr,calc,taxIn,taxOut,parseCfg,PRESETS,analyze,metrics,score,TARGET,modelTarget,parse,parseForm,FORMS,kanjiOf,feel}=vm.runInNewContext(eng+sam+";({extract,SAMPLES,loadAddr,checkAddr,calc,taxIn,taxOut,parseCfg,PRESETS,analyze,metrics,score,TARGET,modelTarget,parse,parseForm,FORMS,kanjiOf,feel})",{});
 let ng=0,n=0;
 function T(name,text,exp){const r=extract(text,"2026-12-27").res;for(const k in exp){n++;let[v,s]=[].concat(exp[k]);if(r[k].value!==v||(s&&r[k].status!==s)){ng++;console.log("NG",name,k,"| 期待",v,s||"","| 結果",r[k].value,r[k].status,r[k].notes.join("/"))}}}
 module.exports={parseCfg,PRESETS,analyze,metrics,score,TARGET,modelTarget,T,extract,SAMPLES,checkAddr};
@@ -150,4 +150,12 @@ X("事情を1つ否定","自: 生活保護を受けていらっしゃいます�
 X("別の質問の答えを混ぜない","客: 主人が異動になったので\n自: ご転勤ですね。費用のご負担は会社様でしょうか\n客: 会社が出してくれるみたいです",{[RS]:"転勤",pay:"会社負担"});E("候補も混ぜない",extract("客: 主人が異動になったので\n自: ご転勤ですね。費用のご負担は会社様でしょうか\n客: 会社が出してくれるみたいです","2026-12-27",MV).res["x:"+RS].alts.length,0);
 X("修理","客: エアコンが動かなくなって、水漏れもしています\n自: 何年くらい使っていますか\n客: 8年です\n自: 保証はございますか\n客: ないです",{症状:"エアコンが動かなくなって、水漏れもしています",使用年数:"8年",保証:["なし","ok"]},parseForm(FORMS["修理の受付"]).own);
 X("予約","客: 個室がいいです\n自: アレルギーはございますか\n客: えびが食べられません",{"席・部屋":"個室",アレルギー:"えびが食べられません"},parseForm(FORMS["予約の受付"]).own);
+// ---- 印象の目安 ----
+function F(s,v={}){let t=0;const L=s.split("\n").map((l,i)=>{const[w,x]=[l[0],l.slice(2)],d=Math.max(.8,x.length/6),o={t,d,who:w,text:x,sd:2,f0:w==="客"?80:85,e:-25,...v[i]};t+=d+.5;return o}),x=extract(L.map(l=>l.who+": "+l.text).join("\n"),"2026-12-27");return feel(L,x.us,metrics(L,x.us),analyze(x.us,x.res,cfg),TARGET)}
+const K=s=>F("自:お電話ありがとうございます\n客:"+s+"\n自:かしこまりました").ev.map(x=>x.kind).join();
+for(const[s,k]of[["さっきも言いましたよね","不満"],["ちょっと高いですね","不満"],["返事が遅くて困っています","不満"],["初めてなので心配です","不安"],["当日は大丈夫でしょうか","不安"],["それは助かります","安心"],["丁寧にありがとうございます","安心"],["ありがとうございます","お礼"],["何度もすみません",""],["心配はありません",""],["漢字は高いに橋です",""],["はい、大丈夫です",""],["3階で高い所です",""],["もう少し遅い時間がいいです",""],["その話は聞いていません","不満"]].filter(Boolean))E("気持ちの言葉 "+s,K(s),k);
+{const a=F("自:お電話ありがとうございます\n客:荷物がまだ来なくて困っています\n自:ご不便をおかけして申し訳ございません、確認いたします\n客:助かります\n自:かしこまりました、折り返しご連絡いたします"),b=F("自:はい\n客:荷物がまだ来なくて困っています\n自:たぶん明日だと思うんですけど\n客:返事が遅すぎますよ\n自:ちょっと分からないです");
+E("良い応対が上",a.total>b.total+25&&a.react>b.react,true);E("受け止め",[a.ev[0].care,b.ev[0].care,b.ev[1].care],[true,false,false]);E("持ち直し",/最後は前向き/.test(a.text),true);
+const c="自:お電話ありがとうございます\n客:引っ越しの見積もりです\n客:住所は横浜です\n客:荷物は少なめです\n客:来月の予定です\n客:エアコンはそのままです\n客:はい一人暮らしです\n自:ありがとうございます";E("声の変化",F(c,{5:{f0:84,e:-20}}).ev.map(x=>[x.i,x.kind,x.v]),[[5,"声",0]]);E("声の変化なし",F(c).ev.length,0);E("大きいだけの小さな差は出さない",F(c,{5:{e:-22}}).ev.length,0);E("声が測れなくても動く",F(c,{0:{sd:null,f0:null,e:null},7:{sd:null,f0:null}}).axes[0].s,null);
+E("片方だけ",F("客:もしもし\n客:聞こえますか"),null)}
 console.log(`${n-ng}/${n} 一致`);

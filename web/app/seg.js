@@ -8,15 +8,19 @@ export function quietSplit(x,floor,sil){
   for(let i=0;i<n;i++)if(e[i]>th){if(a<0)a=i;else if(i-b>sil*SR/h){o.push([a,b+1]);a=i}b=i}
   if(a<0)return[[0,x.length]];o.push([a,b+1]);const q=o.filter(([s,t])=>t-s>=5).map(([s,t])=>[s*h,t*h]);return q.length?q:[[0,x.length]]}
 export function floorOf(x){const e=rms(x,320).filter(v=>v>1e-4);return e.length>50?pct(e,15):0}
-export function pitchSd(x){
-  const w=640,hop=320,lo=40,hi=213;if(x.length<w*10)return null;
+// 声の高さの中央(半音)・幅・大きさ(dB)。大きさは高さが測れなくても返す
+export function voice(x){
+  const r=rms(x,320),e=r.length>=10?Math.round(200*Math.log10(Math.max(1e-5,pct(r,90))))/10:null,v=pitch(x);return{sd:v?v.sd:null,f0:v?v.f0:null,e}}
+function pitch(x){
+  const w=640,hop=320,lo=40,hi=267; // 60〜400Hz
+  if(x.length<w*10)return null;
   const win=Float64Array.from({length:w},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/(w-1))),ac=(f,k)=>{let s=0;for(let i=0;i+k<w;i++)s+=f[i]*f[i+k];return s},g=[];for(let k=0;k<=hi;k++)g[k]=ac(win,k);
   const F=[],E=[];for(let i=0;i+w<=x.length;i+=hop){const f=win.map((v,j)=>v*x[i+j]);let s=0;for(const v of f)s+=v*v;F.push(f);E.push(Math.sqrt(s/w))}
   const th=Math.max(.003,.25*pct(E,90)),st=[];
   F.forEach((f,i)=>{if(E[i]<=th)return;const z0=ac(f,0)+1e-12,z=[];let top=0;for(let k=lo;k<hi;k++){const v=ac(f,k)/z0/(g[k]/g[0]+1e-3);z.push(v);if(v>top)top=v}
     if(top<=.6)return;for(let j=1;j<z.length-1;j++)if(z[j]>=z[j-1]&&z[j]>=z[j+1]&&z[j]>=.88*top){st.push(12*Math.log2(SR/(j+lo)));break}});
   if(st.length<10)return null;const m=pct(st,50),q=st.filter((v,i)=>{const r=[];for(let j=-2;j<=2;j++)r.push(st[Math.min(st.length-1,Math.max(0,i+j))]);return Math.abs(v-m)<9&&Math.abs(v-pct(r,50))<3});
-  if(q.length<10)return null;const a=q.reduce((s,v)=>s+v,0)/q.length;return Math.round(Math.sqrt(q.reduce((s,v)=>s+(v-a)**2,0)/q.length)*100)/100}
+  if(q.length<10)return null;const a=q.reduce((s,v)=>s+v,0)/q.length;return{f0:Math.round(pct(q,50)*10)/10,sd:Math.round(Math.sqrt(q.reduce((s,v)=>s+(v-a)**2,0)/q.length)*100)/100}}
 // 声の有無の確率を1窓(512点)ずつ受け取り、発言の範囲を返す
 export class Gate{
   constructor(){this.on=false;this.a=0;this.run=0;this.quiet=0}

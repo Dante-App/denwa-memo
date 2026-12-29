@@ -1,6 +1,6 @@
 // 音声認識の係(別スレッド)。音はこの中だけで扱い、どこへも送らない
 import*as ort from"./ort/ort.wasm.min.mjs";
-import{features}from"./feat.js";import{Calls}from"./calls.js";import{SR,PRE,POST,quietSplit,floorOf,pitchSd,Gate}from"./seg.js";
+import{features}from"./feat.js";import{Calls}from"./calls.js";import{SR,PRE,POST,quietSplit,floorOf,voice,Gate}from"./seg.js";
 ort.env.wasm.wasmPaths=new URL("./ort/",import.meta.url).href;ort.env.logLevel="error";
 let vad=null,head=null,layer=null,tail=null,plan=null,disk=null,buf=null,weight={},TOK=[],cfg={th:.1,sil:.6,keep:false},rule=null,S=null,kept=null,busyMs=0;
 const post=(type,o={})=>postMessage({type,...o}),hex=b=>[...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,"0")).join("");
@@ -66,7 +66,7 @@ class Lane{
   flush(){const s=this.gate.flush(this.n);return s?this.cut(s):[]}
 }
 // ---- 待ち受け ----
-const line=(q,tx)=>({t:Math.round(q.t*100)/100,d:Math.round(q.d*100)/100,who:q.who,text:tx,sd:q.who==="客"?null:pitchSd(q.x)});
+const line=(q,tx)=>({t:Math.round(q.t*100)/100,d:Math.round(q.d*100)/100,who:q.who,text:tx,...voice(q.x)});
 class Session{
   constructor(live,whos,single){this.live=live;this.single=single;this.lanes=whos.map(w=>new Lane(w));this.q=[];this.stop=false;this.lv=[0,0];this.lt=0;this.first={};
     this.calls=new Calls(c=>{if(cfg.keep){this.first[c.id]??=Math.max(0,(c.lines[0].t-1)*SR);if(!c.live)kept={id:c.id,from:this.first[c.id],pcm:this.lanes.map(l=>[l.who,Int16Array.from(l.get(this.first[c.id],l.n),v=>v*32768)])}}post("call",{...c,file:!live,kept:!c.live&&cfg.keep})},rule);this.out=[]}

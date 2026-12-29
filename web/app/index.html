@@ -68,6 +68,7 @@ button:disabled{opacity:.5;cursor:default}button.stop{background:#a32a2a;border-
 .u .cutb{display:none;font-size:12px;padding:0 7px;margin-left:8px}.u:hover .cutb,.u:focus-within .cutb,.u.hit .cutb{display:inline-block}
 .f.non{padding:4px 6px;grid-template-columns:9.5em minmax(0,1fr) auto auto}.f.non .d{grid-column:4;grid-row:1}.f.non input{padding:2px 10px}.f.non .b button{padding:2px 10px}.f .n small{display:block;font-weight:400;font-size:11px;color:var(--sub);line-height:1.3}
 .fr{display:grid;grid-template-columns:auto 12em 5.5em minmax(0,3fr) minmax(0,3fr) 11em;gap:6px;align-items:center;padding:4px 0;border-top:1px solid var(--line)}.fr input:not([type=checkbox]),.fr select{width:100%;padding:3px 8px;font-size:14px}.fr .mv{display:flex;gap:3px}.fr .mv button{padding:1px 7px}.fr .bi{grid-column:3/7;font-size:13px;color:var(--sub)}
+#ft1{font-size:15px}#ft1 b{font-size:40px;line-height:1.1;margin-right:4px}#ftx{margin:4px 0 8px;font-weight:600}.fe{border-top:1px solid var(--line);padding:6px 0;font-size:14px}.fe button{border:0;background:none;padding:0;text-align:left;color:inherit;overflow-wrap:anywhere}.fe button:hover{text-decoration:underline}.fe .pr{display:block;color:var(--sub);font-size:13px;margin-left:1.2em}
 .fh{font-size:12px;font-weight:600;color:var(--sub);border:0}.fh>:first-child{width:84px}
 @media(max-width:900px){.fh{display:none!important}.fr{grid-template-columns:auto minmax(0,1fr) 5.5em}.fr>:nth-child(n+4){grid-column:1/4}.fr .bi{grid-column:1/4}}
 @media(max-width:640px){.f.non{grid-template-columns:minmax(0,1fr) auto}.f.non .d{grid-column:2;grid-row:1}.f.non .n{grid-column:1}#calls{width:calc(100% - 24px)}}
@@ -122,6 +123,8 @@ button:disabled{opacity:.5;cursor:default}button.stop{background:#a32a2a;border-
 <section id="score" class="full" hidden><h2>時間と話し方</h2><div class="sg"><div><div id="tot"></div><div id="items"></div>
   <div class="row"><button id="asModel">この通話をお手本にする</button><button id="noModel">お手本を外す</button></div><div id="mi" class="hint"></div></div>
   <div><h3>内容ごとの時間</h3><div id="times"></div><h3>点数の記録</h3><div id="hist"></div><button id="noHist">点数の記録を消す</button></div></div></section>
+<section id="feel" class="full" hidden><h2>お客様に与えた印象(試作の目安)</h2><p class="hint">言葉と、お客様ご本人のふだんの声との差から推定しています。気持ちを断定するものではありません。人事評価には使わないでください。</p>
+  <div class="sg"><div><div id="ft1"></div><p id="ftx"></p><div id="fax"></div></div><div><h3>お客様の反応と、直前の自分の発言</h3><div id="fev"></div></div></div></section>
 <details id="form" class="full"><summary>取り出す項目を変える</summary>
   <p class="hint">業種や部署に合わせて、項目を足す・消す・並べ替えることができます。並び順は「次の項目をコピー」の順番です。言葉は「、」で区切り、「エアコン+外し」は両方の言葉が出たときだけ拾います。</p>
   <p class="hint"><b>有無</b>: あり・なし　<b>選択</b>: 決めた答えから1つ　<b>数</b>: 台数や個数　<b>品目</b>: 出てきた物をすべて　<b>発言</b>: お客様の言葉のまま　<b>個別コピーだけ</b>: まとめてコピーと記録の項目に入れません(会話の欄には残ります)</p>
@@ -138,6 +141,7 @@ button:disabled{opacity:.5;cursor:default}button.stop{background:#a32a2a;border-
   <p style="display:block"><label for="greet">名乗りの言葉(自分がこう言ったら次のお客様)</label><br><input id="greet" style="width:100%"></p>
   <p style="display:block"><label for="close">終わりのあいさつ</label><br><input id="close" style="width:100%"></p>
   <p><label for="ac">あいさつの後、終わりとみなす無音</label><input type="number" id="ac" min="2" max="60" step="1" style="width:76px"><label for="qt">あいさつがないとき</label><input type="number" id="qt" min="15" max="600" step="5" style="width:86px">秒</p>
+  <p><label><input type="checkbox" id="fon"> 通話の後に、お客様に与えた印象の目安を出す</label></p>
   <h3>採点の目標</h3><div id="tg"></div><button id="tgr">目標を初期値に戻す</button></div>
   <div><h3>伝えること・確認すること</h3><p class="hint">「種類|表示する文|きっかけの言葉|済みとみなす言葉」の順に、1行に1つ書きます。言葉は「、」で区切ります。</p>
   <textarea id="cfg" aria-label="伝えること・確認することの設定"></textarea><div class="row"><button id="cfgs" class="main">この内容で使う</button><select id="preset" aria-label="ひな形"><option value="">ひな形を選ぶ</option></select></div><div id="cfgm" class="hint" role="status"></div></div></div></details>

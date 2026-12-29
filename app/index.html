@@ -738,6 +738,41 @@ function score(m,us,res,an,T){
   const u=it.filter(x=>x.s!=null),W=u.reduce((s,x)=>s+x.w,0);
   return{total:W>=30?Math.round(u.reduce((s,x)=>s+x.s*x.w,0)/W):null,items:it};
 }
+// ---- お客様に与えた印象の目安(試作) ----
+// 感情の判断は言葉で行う。声は本人のふだんの高さ・大きさとの差だけを見て、「声が強くなった」という事実として出す
+const FEELW=[["不満",-1,/何度も(?!すみ|すい|申し|ご迷惑|お電話して)|さっきも言|さっき言いました|話が違|聞いてな(?:い(?!の)|かった)|聞いてません|聞いていません|聞いていなかった|おかしいですよ|おかしくない|ひどい|いい加減に|がっかり|納得(?:でき|いか)な|まだですか|まだなんですか|(?:対応|返事|連絡)が(?:遅|な(?:い|くて|かった))|遅すぎ|待たされ|高すぎ|高いです(?:ね|よ)|高いなあ?|思ったより高|もういいです|困ります|困るんです|迷惑して/],
+  ["不安",-.5,/心配|不安|大丈夫(?:です|でしょう)か|大丈夫かな|どうしよう|迷って|迷います|初めてで|初めてなので|困って|よく分からな|よくわからな/],
+  ["安心",1,/助かり|助かる|助かった|よかったです|良かったです|よかった(?=[。、]|$)|安心(?:し|です|でき)|ありがたい|うれしい|嬉しい|それなら(?:お願い|大丈夫|いい)|ぜひお願い|是非お願い|丁寧に|親切/],["お礼",.4,/ありがとう/]];
+const CUSH=/恐れ入り|お手数|差し支え|よろしければ|申し訳/,CARE=/申し訳|ご不便|ご迷惑|ご心配|ご安心|安心して|お気持ち|大変でし|そうでしたか|おっしゃる(?:とお|通)り|お任せ|(?:お調べ|ご説明|ご案内|確認)(?:し|いた)|大丈夫です|問題ございません/,BRIGHT=/ありがとうございます|おめでとう|うれし|嬉し|もちろん|ぜひ|かしこまりました|お任せ/;
+const HEDGE=/たぶん|多分|おそらく|かもしれ|と思うんです|じゃないかと|ちょっと(?:分から|わから)|はっきりとは/,FILL=/えーっと|えっと|えーと|ええと|あのー|うーん|えー[、。]|まあ[、。]/g;
+function feel(L,us,m,an,T){
+  if(!L||!us||L.length!==us.length||!us.some(u=>u.who==="c")||!us.some(u=>u.who==="o"))return null;
+  const cu=L.map((x,i)=>({...x,i})).filter(x=>x.who==="客"),base=k=>{const a=cu.filter(x=>x[k]!=null&&x.d>=.6).map(x=>x[k]);return a.length>=5?med(a):null},bp=base("f0"),be=base("e"),ev=[];
+  us.forEach((u,i)=>{if(u.who!=="c")return;const x=L[i];let hit=null;
+    for(const[n,v,re]of FEELW){const h=u.t.match(re);if(!h)continue;const aft=u.t.slice(h.index+h[0].length);
+      if(/^(?:は|とか|も|事|こと)?(?:あり|は?ない|なく|いりま|しなく|してな|していま|ではな|じゃな)(?:ません|い|いで|せん)?/.test(aft)&&n!=="安心"&&!/おかしく/.test(h[0]))continue;hit={n,v,w:h[0].replace(/[。、]$/,"")};break}
+    const up=x.f0!=null&&bp!=null&&x.d>=.6?x.f0-bp:0,lo=x.e!=null&&be!=null&&x.d>=.6?x.e-be:0,strong=up>=2.5&&lo>=3||lo>=6&&up>=1,weak=lo<=-6&&up<=0;
+    if(!hit&&!strong)return;
+    let q=null;for(let j=i-1;j>=Math.max(0,i-3);j--)if(us[j].who==="o"){q=j;break}
+    ev.push({i,t:x.t,kind:hit?hit.n:"声",v:hit?hit.v*(hit.v<0&&strong?1.4:1):0,word:hit?hit.w:"",strong,weak,q,care:hit&&hit.v<0?us.slice(i+1,i+4).some(y=>y.who==="o"&&CARE.test(y.t)):null})});
+  const op=us.filter(u=>u.who==="o"),all=op.map(u=>u.t).join("\n"),raw=op.map(u=>u.raw).join("\n"),cl=v=>Math.max(0,Math.min(100,Math.round(v))),cnt=re=>op.filter(u=>re.test(u.t)).length,ax=[];
+  const add=(n,s,why,tip)=>ax.push({n,s:s==null?null:cl(s),why:why.filter(Boolean).join("、"),tip:s!=null&&cl(s)<75?tip:""});
+  const br=cnt(BRIGHT),cs=cnt(CUSH),lg=op.filter(u=>vol(u.t)>=6),po=lg.filter(u=>/です|ます|ません|ました|ございま|いたし|いただ|ください|でしょう|ですか/.test(u.t)).length,bad=ROUGH.filter(c=>c[1].test(all)).map(c=>c[0]);
+  add("明るさ",m.sd==null?null:Math.min(1,Math.max(0,(m.sd-.4)/(T.sd-.4)))*60+Math.min(3,br)/3*40,m.sd==null?["声が短く、測れません"]:["声の高さの幅 "+m.sd.toFixed(1),`明るい言葉 ${br}回`],m.sd!=null&&m.sd<T.sd?"大事な言葉の高さを変え、お礼を声に出しましょう":"「ありがとうございます」「かしこまりました」を増やしましょう");
+  add("ていねいさ",lg.length>=3?po/lg.length*85+Math.min(3,cs)*5-bad.length*15:null,lg.length>=3?[`敬語の発言 ${Math.round(po/lg.length*100)}%`,`気づかいの言葉 ${cs}回`,bad.length&&"避けたい言葉「"+bad.join("」「")+"」"]:["発言が少なく、測れません"],"「恐れ入りますが」などを、お願いの前に添えましょう");
+  const hd=cnt(HEDGE),fl=(raw.match(FILL)||[]).length,od=L.reduce((s,x)=>s+(x.who!=="客"?x.d:0),0),fr=od>=10?fl/od*60:0,un=an.ask.filter(x=>x.state==="none").length;
+  add("頼もしさ",100-hd*12-Math.max(0,fr-4)*4-un*15,[`あいまいな言い方 ${hd}回`,`言いよどみ ${fl}回`,un&&`答えていない質問 ${un}件`],un?"質問には、先に結論を答えましょう":"分からないことは「確認して折り返します」と言い切りましょう");
+  const ec=op.filter(u=>/ですね|ますね|とのこと|ということ|左様でございますか|そうなんですね|はい/.test(u.t)).length;
+  add("聞く姿勢",100-(m.over||0)*20-Math.max(0,(m.gap||0)-1.5)*15-(ec?0:25),[m.over!=null&&`さえぎり ${m.over}回`,m.gap!=null&&`返事までの間 ${Math.max(0,m.gap).toFixed(1)}秒`,`復唱と相づち ${ec}回`],m.over?"お客様が話し終わるまで待ちましょう":!ec?"聞いた内容を繰り返して確かめましょう":"先に短い返事をしましょう");
+  const nd=ev.filter(x=>x.care!=null),ok=nd.filter(x=>x.care).length;
+  add("寄りそい",nd.length?ok/nd.length*100:cs?85:null,nd.length?[`不満や不安の言葉 ${nd.length}回のうち、受け止め ${ok}回`]:cs?[`気づかいの言葉 ${cs}回`]:["受け止めが必要な場面はありませんでした"],"不満や不安には、まず「ご不便をおかけしました」「ご安心ください」と受け止めましょう");
+  const fe=ev.filter(x=>x.v),n=us.length,rs=fe.length?cl(60+fe.reduce((s,x)=>s+x.v*18*(x.i>n*2/3?1.5:1),0)):null,W=ax.filter(x=>x.s!=null);
+  const sm=W.reduce((s,x)=>s+x.s,0)+(rs==null?0:rs*2),total=W.length>=3?Math.round(sm/(W.length+(rs==null?0:2))):null;
+  const HI={明るさ:"明るい",ていねいさ:"ていねいな",頼もしさ:"頼もしい",聞く姿勢:"話をよく聞く",寄りそい:"気持ちに寄りそう"},LO={明るさ:"声が平らに聞こえる",ていねいさ:"くだけて聞こえる",頼もしさ:"自信がなさそうに聞こえる",聞く姿勢:"話を聞いていないと感じさせる",寄りそい:"気持ちを受け止めていないと感じさせる"},S=[...W].sort((a,b)=>b.s-a.s),hi=S.filter(x=>x.s>=80).slice(0,2),lo=S.filter(x=>x.s<60).reverse().slice(0,2);
+  const last=fe[fe.length-1],neg=fe.some(x=>x.v<0),txt=[];
+  if(hi.length)txt.push(hi.map(x=>HI[x.n]).join("、")+"印象を与えたと考えられます。");if(lo.length)txt.push((hi.length?"一方で、":"")+lo.map(x=>LO[x.n]).join("、")+"おそれがあります。");
+  txt.push(!fe.length?"お客様の気持ちが分かる言葉は、はっきりとは出ていません。":neg&&last.v>0?"途中で不満や不安の言葉がありましたが、最後は前向きな言葉で終わっています。":last.v<0?"最後に出た気持ちの言葉は「"+last.kind+"」です。電話の後の対応を考えましょう。":"お客様から前向きな言葉が出ています。");
+  return{total,axes:ax,react:rs,ev,text:txt.join("")}}
 const modelTarget=m=>{const T={...TARGET};if(m.speed!=null){T.lo=m.speed*.92;T.hi=m.speed*1.08}if(m.share!=null){T.slo=Math.max(5,m.share-10);T.shi=Math.min(95,m.share+10)}if(m.sd!=null)T.sd=Math.max(.8,m.sd*.95);if(m.gap!=null)T.gap=Math.max(.5,m.gap+.3);return T};
 function fmt(k,v,o){
   if(k==="tel"&&o.tel==="0")return v.replace(/-/g,"");

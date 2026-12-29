@@ -128,14 +128,25 @@ function todo(an){
   const a=[top,two];if(an.promise.length)a.push(box("自分が約束したこと",an.promise.map(x=>row(x.text,"warn","対応",x.i)),""));$("td").replaceChildren(...a);
 }
 function drawScore(){
-  if(!SEG||!SEG.length||!R){$("score").hidden=true;return}
+  if(!SEG||!SEG.length||!R){$("score").hidden=$("feel").hidden=true;return}
   MET=metrics(SEG,R.us);const s=score(MET,R.us,R.res,AN,goal());$("score").hidden=false;
   const t=$("tot");t.replaceChildren();if(s.total==null)t.append("短すぎるため採点できません");else t.append(el("b","",s.total),"点(100点満点)");
   $("items").replaceChildren(...s.items.map(x=>{const d=el("div","si"),b=el("span","bar"),i=el("i");i.style.width=(x.s||0)+"%";b.append(i);d.append(el("span","",x.n),el("strong","",x.s==null?"―":x.s),b,el("span","goal",x.s==null?"測れませんでした":x.shown+(x.goal?`(目標 ${x.goal})`:"")));if(x.s!=null&&x.s<90&&x.tip)d.append(el("span","tip",x.tip));return d}));
   $("mi").textContent=MODEL?`お手本(${MODEL.d}に登録)の速さ・抑揚・間・割合を目標にしています。`:"上手な人の通話を文字起こしし、お手本に登録すると、その話し方が目標になります。";$("noModel").disabled=!MODEL;
   const mx=Math.max(...(MET.topic||[]).map(x=>x[1]),1);$("times").replaceChildren(...(MET.topic||[]).map(([n,v])=>{const d=el("div","tm"),w=el("span"),i=el("i");i.style.width=v/mx*100+"%";w.append(i);d.append(el("span","",n),w,el("span","",ms(v)));return d}),el("p","hint",`通話 ${ms(MET.total)}${MET.rep?`、うち復唱と返事 ${ms(MET.rep)}`:""}${MET.cspeed?`。お客様の速さ ${Math.round(MET.cspeed)}文字/分`:""}`));
-  hist();return s;
+  hist();drawFeel();return s;
 }
+function drawFeel(){ // 印象の目安。点数も内容も保存しない
+  const f=mem("feel")===false?null:feel(SEG,R.us,MET,AN,goal());$("feel").hidden=!f;if(!f)return;
+  const t=$("ft1");t.replaceChildren();if(f.total==null)t.append("短すぎるため、印象を推定できません");else t.append(el("b","",f.total),"点(100点満点)");$("ftx").textContent=f.text;
+  $("fax").replaceChildren(...[...f.axes,{n:"お客様の反応",s:f.react,why:f.react==null?"気持ちが分かる言葉はありませんでした":"言葉から見た反応。60が中間です"}].map(x=>{const d=el("div","si"),b=el("span","bar"),i=el("i");i.style.width=(x.s||0)+"%";b.append(i);d.append(el("span","",x.n),el("strong","",x.s??"―"),b,el("span","goal",x.why));if(x.tip)d.append(el("span","tip",x.tip));return d}));
+  const T0=SEG[0].t,cut=s=>s.length>46?s.slice(0,45)+"…":s;
+  $("fev").replaceChildren(...(f.ev.length?f.ev.map(x=>{const d=el("div","fe"),b=el("button","",mmss(x.t-T0)+"「"+cut(R.us[x.i].raw)+"」");b.onclick=()=>show(x.i);
+    d.append(el("span","tag "+(x.v>0?"ok":x.v<0?"warn":"none"),{不満:"不満かも",不安:"不安かも",安心:"安心・満足",お礼:"お礼",声:"声が強くなった"}[x.kind])," ",b);
+    const n=[x.strong&&x.kind!=="声"?"声も、ふだんより高く大きくなっています":"",x.kind==="声"?"言葉からは理由が分かりません。喜びや急ぎ、周囲の音のこともあります":"",x.care===true?"この後、受け止めています":x.care===false?"この後、受け止める言葉がありません":""].filter(Boolean).join("。");
+    if(x.q!=null){const p=el("button","pr","直前の自分:「"+cut(R.us[x.q].raw)+"」");p.onclick=()=>show(x.q);d.append(p)}if(n)d.append(el("span","pr",n+"。"));return d}):[el("p","hint","気持ちがはっきり分かる言葉や、声の大きな変化はありませんでした。")]))}
+const mmss=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+$("fon").checked=mem("feel")!==false;$("fon").onchange=()=>{mem("feel",$("fon").checked?null:false);if(R&&SEG)drawScore()};
 function hist(){const h=mem("scores")||[];$("hist").textContent=h.length?h.slice(-10).map(x=>x.s).join(" → ")+(h.length>1?`(平均 ${Math.round(h.reduce((a,x)=>a+x.s,0)/h.length)}点、${h.length}回)`:""):"まだありません";$("noHist").disabled=!h.length}
 $("asModel").onclick=()=>{if(MET.speed==null&&MET.sd==null){$("mi").textContent="短すぎるため、お手本にできません。";return}const{speed,sd,share,gap}=MET;MODEL={d:iso(new Date()),m:{speed,sd,share,gap}};mem("model",MODEL);drawScore();goals()};
 $("noModel").onclick=()=>{MODEL=null;mem("model",null);drawScore();goals()};$("noHist").onclick=()=>{mem("scores",null);hist()};
@@ -198,7 +209,7 @@ function likely(c){ // 前に話した、同じお客様らしい通話(新し�
   return CALLS.filter(p=>p!==c&&p.start<c.start&&!p.live&&!(c.not||[]).includes(p)).reverse().find(p=>{const m=bare(nameOf(p)),u=telOf(p);if(t.length>=10&&u.length>=10)return t===u;return n&&m&&(n===m||n.length>1&&m.startsWith(n)||m.length>1&&n.startsWith(m))})||null}
 const STREAM={};let run0=0;
 function blank(){ // 画面を空にする。表示中の通話の内容は通話側に残す
-  stash();V=null;LK={};man={};price="";cur=0;R=SEG=AN=MET=null;$("src").value="";$("src").readOnly=false;$("sample").value="";$("base").value=iso(new Date());for(const i of["talk","out","td"])$(i).replaceChildren();$("score").hidden=true;ce="";cdone=false;$("tape").replaceChildren();cdraw();$("next").textContent="次の項目をコピー";say("")}
+  stash();V=null;LK={};man={};price="";cur=0;R=SEG=AN=MET=null;$("src").value="";$("src").readOnly=false;$("sample").value="";$("base").value=iso(new Date());for(const i of["talk","out","td"])$(i).replaceChildren();$("score").hidden=$("feel").hidden=true;ce="";cdone=false;$("tape").replaceChildren();cdraw();$("next").textContent="次の項目をコピー";say("")}
 function stash(){if(!V)return;Object.assign(V,{LK,man,price,cur,name:nameOf(V),ce,cdone,tape:[...$("tape").children]});if(!V.live&&$("src").value!==segText(V.lines))V.text=$("src").value}
 function view(c){
   blank();V=c;LK=c.LK;man=c.man;price=c.price;$("base").value=iso(c.start);$("src").readOnly=c.live;draw(false);cur=c.cur;if(R)mark();
@@ -266,7 +277,7 @@ $("note").onclick=()=>{if(!R){say("先に抽出してください");return}
   load(FORMT)}
 // ---- 録音と認識 ----
 {
-  const W=new Worker("asr.js",{type:"module"}),warn=t=>$("rw").textContent=t||"",mmss=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+  const W=new Worker("asr.js",{type:"module"}),warn=t=>$("rw").textContent=t||"";
   let st="load",ctx=null,streams=[],t0=0,fileT=0,quiet=[0,0],peak=[0,0],lastBeat=0;
   const TH=[0,.4,.25,.15,.1,.05],S=Object.assign({th:4,sil:.6,keep:false},mem("rec")||{}),RD={greet:"お電話ありがとうございます、お電話いただきありがとうございます",close:"失礼いたします、失礼します、失礼致します、しつれいいたします、しつれいします、ありがとうございました、ごめんください",afterClose:5,quiet:60},Q=Object.assign({},RD,mem("rule")||{});
   const send=()=>{$("thv").textContent=["","低い","やや低い","ふつう","高い(標準)","とても高い"][S.th];$("silv").textContent=S.sil.toFixed(1)+"秒";mem("rec",S);mem("rule",Q);W.postMessage({type:"cfg",cfg:{th:TH[S.th],sil:S.sil,keep:S.keep},rule:Q});if(!S.keep)$("redo").disabled=true};
