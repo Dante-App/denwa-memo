@@ -1,6 +1,6 @@
 // 安全のための決まりが守られているかを調べる。破ると公開の作業が止まる
 import fs from"node:fs";let n=0,bad=0;const ok=(t,v)=>{n++;if(!v){bad++;console.log("NG",t)}},R=f=>fs.readFileSync(f,"utf8");
-const app=R("web/app/index.html"),js=["ui.js","asr.js","calls.js","seg.js","feat.js","worklet.js","idea.js","sw.js","env.js","plan.js","common.js","polish.js","write.js","store.js","sv.js","mt.js","phrase.js","trans.js","world.js"].map(f=>[f,R("web/app/"+f)]).concat([["engine",R("app/index.html").match(/<script id="engine">([\s\S]*?)<\/script>/)[1]]]);
+const app=R("web/app/index.html"),js=["ui.js","asr.js","calls.js","seg.js","feat.js","worklet.js","idea.js","sw.js","env.js","plan.js","common.js","polish.js","write.js","store.js","sv.js","mt.js","phrase.js","trans.js","world.js","tape.js","folder.js"].map(f=>[f,R("web/app/"+f)]).concat([["engine",R("app/index.html").match(/<script id="engine">([\s\S]*?)<\/script>/)[1]]]);
 const csp=app.match(/Content-Security-Policy" content="([^"]*)"/)[1],sw=R("web/app/sw.js").match(/const CSP="([^"]*)"/)[1];
 for(const[t,c]of[["画面",csp],["係",sw]]){ok(t+" 初めは全部禁止",c.startsWith("default-src 'none'"));ok(t+" unsafe-inlineなし",!/unsafe-inline|'unsafe-eval'|https?:|\*/.test(c));ok(t+" 通信先は自分だけ",c.includes("connect-src 'self';"))}
 ok("埋め込み禁止",sw.includes("frame-ancestors 'none'"));ok("プログラムの限定",csp.includes("require-trusted-types-for 'script'"));

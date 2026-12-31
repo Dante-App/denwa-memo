@@ -12,8 +12,8 @@ def mark_test():
     """テスト環境の印を付け、本番の設定・保存と混ざらないようにし、検索に出ないようにする"""
     def put(f, a, b):
         p = OUT / f; s = p.read_text("utf-8"); assert s.count(a) == 1, (f, a); p.write_text(s.replace(a, b), "utf-8")
-    put("app/env.js", 'env:"prod",model:"./model/",multi:"../data/model/"', 'env:"test",model:"../../app/model/",multi:"../../data/model/"')
-    put("app/sw.js", 'HEAD="denwa-app-"', 'HEAD="denwa-test-"')
+    put("app/env.js", 'env:"prod",model:"./model/",multi:"../data/model/",share:"denwa-share-app"', 'env:"test",model:"../../app/model/",multi:"../../data/model/",share:"denwa-share-test"')
+    put("app/sw.js", 'HEAD="denwa-app-"', 'HEAD="denwa-test-"'); put("app/sw.js", 'SHARE="denwa-share-app"', 'SHARE="denwa-share-test"')
     put("app/app.webmanifest", '"name": "電話メモ",', '"name": "電話メモ(テスト)",'); put("app/app.webmanifest", '"short_name": "電話メモ"', '"short_name": "メモ(テスト)"')
     for p in OUT.rglob("*.html"):
         s = p.read_text("utf-8"); p.write_text(s.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex">', 1), "utf-8")

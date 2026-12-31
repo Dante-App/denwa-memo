@@ -27,6 +27,15 @@
    "purpose": "maskable"
   }
  ],
+ "share_target": {
+  "action": "./share",
+  "method": "POST",
+  "enctype": "multipart/form-data",
+  "params": { "files": [{ "name": "audio", "accept": ["audio/*", "video/mp4", ".m4a", ".mp3", ".wav", ".ogg", ".amr"] }] }
+ },
+ "file_handlers": [
+  { "action": "./write.html", "accept": { "audio/*": [".mp3", ".m4a", ".wav", ".ogg", ".aac", ".flac"] } }
+ ],
  "shortcuts": [
   {
    "name": "通話しながら入力",

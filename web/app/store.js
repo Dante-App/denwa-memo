@@ -1,8 +1,8 @@
 // 音声認識や翻訳のデータを、一度だけ受け取ってこの端末に置く。通信先はこのサイトだけ
 const hex=b=>[...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,"0")).join("");
-async function part(base,p,onByte){
+async function part(base,p,onByte){ // no-store: ブラウザの一時保存にも同じデータ(約450MB)が残り、二重に場所を取るのを防ぐ
   for(let k=0;;k++){let n=0;try{
-    const r=await fetch(base+p.f);if(!r.ok)throw new Error("データを受け取れません("+r.status+")");
+    const r=await fetch(base+p.f,{cache:"no-store"});if(!r.ok)throw new Error("データを受け取れません("+r.status+")");
     const rd=r.body.getReader(),a=new Uint8Array(p.n);for(;;){const{done,value}=await rd.read();if(done)break;if(n+value.length>p.n)throw new Error("データが壊れています");a.set(value,n);n+=value.length;onByte(value.length)}
     if(n!==p.n||hex(await crypto.subtle.digest("SHA-256",a))!==p.h)throw new Error("データが壊れています");return a
   }catch(e){onByte(-n);if(k>=2)throw e;await new Promise(s=>setTimeout(s,1500*(k+1)))}}}

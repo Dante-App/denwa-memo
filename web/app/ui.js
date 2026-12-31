@@ -323,13 +323,22 @@ $("tr").onclick=async()=>{if(!CALLS.some(c=>!c.live)){$("trm").textContent="ま�
 {
   const W=new Worker(js("asr.js"),{type:"module"}),warn=t=>$("rw").textContent=t||"";
   let st="load",ctx=null,streams=[],t0=0,fileT=0,quiet=[0,0],peak=[0,0],lastBeat=0;
-  const TH=[0,.4,.25,.15,.1,.05],S=Object.assign({th:4,sil:.6,keep:false},mem("rec")||{}),RD={greet:"お電話ありがとうございます、お電話いただきありがとうございます",close:"失礼いたします、失礼します、失礼致します、しつれいいたします、しつれいします、ありがとうございました、ごめんください",afterClose:5,quiet:60},Q=Object.assign({},RD,mem("rule")||{});
-  const send=()=>{$("thv").textContent=["","低い","やや低い","ふつう","高い(標準)","とても高い"][S.th];$("silv").textContent=S.sil.toFixed(1)+"秒";mem("rec",S);mem("rule",Q);W.postMessage({type:"cfg",cfg:{th:TH[S.th],sil:S.sil,keep:S.keep},rule:Q});if(!S.keep)$("redo").disabled=true};
+  const TH=[0,.4,.25,.15,.1,.05],S=Object.assign({th:4,sil:.6,keep:false,how:"now",wav:false,wn:false,wa:"09:00",wb:"18:00",wd:true,au:false},mem("rec")||{}),RD={greet:"お電話ありがとうございます、お電話いただきありがとうございます",close:"失礼いたします、失礼します、失礼致します、しつれいいたします、しつれいします、ありがとうございました、ごめんください",afterClose:5,quiet:60},Q=Object.assign({},RD,mem("rule")||{});
+  const send=()=>{$("thv").textContent=["","低い","やや低い","ふつう","高い(標準)","とても高い"][S.th];$("silv").textContent=S.sil.toFixed(1)+"秒";mem("rec",S);mem("rule",Q);const mi=t=>{const[h,m]=t.split(":").map(Number);return h*60+m};W.postMessage({type:"cfg",cfg:{th:TH[S.th],sil:S.sil,keep:S.keep,how:S.how,wav:S.wav,win:S.wn&&S.wa!==S.wb?{a:mi(S.wa),b:mi(S.wb),wd:S.wd}:null},rule:Q});if(!S.keep)$("redo").disabled=true};
   $("th").value=S.th;$("sil").value=S.sil;$("keep").checked=S.keep;$("th").onchange=()=>{S.th=+$("th").value;send()};$("sil").onchange=()=>{S.sil=+$("sil").value;send()};$("keep").onchange=()=>{S.keep=$("keep").checked;send()};
   for(const[i,k]of[["greet","greet"],["close","close"],["ac","afterClose"],["qt","quiet"]]){$(i).value=Q[k];$(i).onchange=()=>{const v=typeof RD[k]==="number"?+$(i).value:$(i).value.trim();if(!v||v<0){$(i).value=Q[k]=RD[k]}else Q[k]=v;send()}}
+  const how=()=>{$("wvl").hidden=S.how==="rec";$("hwm").textContent={now:"",after:"通話中のPCの負担が軽くなります。",rec:"後から「録音を文字にする」で文字にできます。"}[S.how];$("recs").hidden=!(S.wav||S.how==="rec"||RECS.length)};
+  // 録音の保存。フォルダーを選んであれば自動で置き、なければ一覧から1件ずつ保存する
+  const RECS=[];let dir=null;const p2=n=>String(n).padStart(2,"0"),dirSay=async()=>{$("rdir").hidden=!FOLD.can;$("rdm").textContent=!FOLD.can?"通話が終わるたびに下に並びます。「保存」を押してください。":!dir?"選んでおくと、通話が終わるたびに自動で保存します。":await FOLD.ok(dir)?`通話が終わるたびに「${dir.name}」へ保存します。`:`「${dir.name}」への保存には、もう一度許可がいります。`;$("rdir").textContent=dir&&!await FOLD.ok(dir)?"フォルダーの許可を戻す":dir?"保存先を変える":"保存先のフォルダーを選ぶ"};
+  const recDraw=()=>{$("rl").replaceChildren(...RECS.map(r=>{const d=el("div","row flush"),b=el("button","",r.done?"もう一度保存":"保存"),x=el("button","","一覧から消す");d.append(el("span","",r.name+"("+mmss(r.secs)+")"+(r.done?" "+r.done:"")),b,x);b.onclick=()=>{const a=el("a"),u=URL.createObjectURL(r.blob);a.href=u;a.download=r.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),9000);r.done="保存しました";recDraw()};x.onclick=()=>{if(!r.done&&!confirm("この録音は保存していません。消してもよいですか?"))return;RECS.splice(RECS.indexOf(r),1);recDraw()};return d}));how()};
+  const keepRec=async r=>{if(r.done||!await FOLD.ok(dir))return;try{r.name=await FOLD.put(dir,r.name,r.blob);r.done="「"+dir.name+"」に保存しました";r.auto=true;const old=RECS.filter(x=>x.auto);if(old.length>20)RECS.splice(RECS.indexOf(old[0]),1)}catch(e){r.done="";warn("録音をフォルダーに保存できませんでした。一覧の「保存」を使ってください")}recDraw()};
+  $("rdir").onclick=async()=>{try{if(dir&&!await FOLD.ok(dir)){if(!await FOLD.ok(dir,true))return}else{dir=await showDirectoryPicker({id:"denwa-rec",mode:"readwrite"});await FOLD.set("rec",dir)}}catch(e){return}await dirSay();for(const r of[...RECS])await keepRec(r)};
+  FOLD.get("rec").then(h=>{dir=h||null;dirSay()});
+  $("hw").value=S.how;$("wv").checked=S.wav;$("hw").onchange=()=>{S.how=$("hw").value;send();how()};$("wv").onchange=()=>{S.wav=$("wv").checked;send();how()};how();
+  $("wn").checked=S.wn;$("wa").value=S.wa;$("wb").value=S.wb;$("wd").checked=S.wd;$("au").checked=S.au;for(const[i,k]of[["wn","wn"],["wd","wd"],["au","au"]])$(i).onchange=()=>{S[k]=$(i).checked;send()};for(const k of["wa","wb"])$(k).onchange=()=>{if($(k).value)S[k]=$(k).value;else $(k).value=S[k];send()};
   send();
   const ui=()=>{const on=st==="on";$("prep").hidden=!/load|need/.test(st);$("ctl").hidden=/load|need/.test(st);$("go").textContent=on?"待ち受けを終える":"待ち受けを始める";$("go").className=on?"stop":"main";$("go").disabled=!/idle|on/.test(st);$("cut").disabled=!on;
-    for(const i of["spk","mic","wav","sample","file"])$(i).disabled=st!=="idle";$("redo").disabled=st!=="idle"||!S.keep||!redoOK;
+    for(const i of["spk","mic","wav","sample","file","hw","wv"])$(i).disabled=st!=="idle";$("redo").disabled=st!=="idle"||!S.keep||!redoOK;
     $("rs").textContent={load:"",need:"",idle:"待機中",on:"電話を待っています",work:"文字起こし中",stop:"終わりの処理をしています"}[st]||""};
   let redoOK=false,redoC=null;
   async function dev(){try{const d=await navigator.mediaDevices.enumerateDevices(),a=d.filter(x=>x.kind==="audioinput");
@@ -349,7 +358,8 @@ $("tr").onclick=async()=>{if(!CALLS.some(c=>!c.live)){$("trm").textContent="ま�
       w="自分のマイク";const m=await navigator.mediaDevices.getUserMedia({audio:{...raw,...($("mic").value?{deviceId:{exact:$("mic").value}}:{})}});streams.push(m);dev();
       ctx=new AudioContext({sampleRate:16000});await ctx.audioWorklet.addModule("worklet.js");const n=new AudioWorkletNode(ctx,"tap",{numberOfInputs:2,numberOfOutputs:1,channelCountMode:"max"}),z=ctx.createGain();z.gain.value=0;
       ctx.createMediaStreamSource(new MediaStream(a.getAudioTracks())).connect(n,0,0);ctx.createMediaStreamSource(m).connect(n,0,1);n.connect(z).connect(ctx.destination);
-      const ch=new MessageChannel();n.port.postMessage(ch.port1,[ch.port1]);run0++;t0=Date.now();peak=[0,0];W.postMessage({type:"start",port:ch.port2},[ch.port2]);await ctx.resume();
+      const ch=new MessageChannel();n.port.postMessage(ch.port1,[ch.port1]);run0++;t0=Date.now();peak=[0,0];W.postMessage({type:"start",port:ch.port2},[ch.port2]);const c0=ctx;if(!await Promise.race([c0.resume().then(()=>true),new Promise(r=>setTimeout(r,1500))])&&c0.state!=="running"){warn("画面を1回押すと、聞き取りが始まります");addEventListener("pointerdown",()=>{c0.resume();warn("")},{once:true})}
+      if((S.wav||S.how==="rec")&&dir)FOLD.ok(dir,true).then(dirSay);
       a.getTracks().forEach(t=>t.onended=()=>{if(st==="on"){stop();warn("お客様の音の取り込みが止まりました。「待ち受けを始める」を押し直してください")}});m.getTracks()[0].onended=()=>{if(st==="on"){stop();warn("マイクが外れました。つなぎ直して、もう一度始めてください")}};
       st="on";lastBeat=Date.now();mem("ran",1);$("how").open=false
     }catch(e){close();st="idle";warn(why(e,w))}ui()}
@@ -364,16 +374,17 @@ $("tr").onclick=async()=>{if(!CALLS.some(c=>!c.live)){$("trm").textContent="ま�
   W.onerror=e=>{st="need";ui();$("pb").hidden=true;$("pt").textContent="音声認識を始められませんでした。最新のChromeかEdgeで開いてください。"};
   W.onmessage=e=>{const m=e.data;
     if(m.type==="load"){$("pg").value=m.got/m.all;$("pt").textContent=m.build?"音声認識を組み立てています":`音声認識のデータを受け取っています(${Math.round(m.got/1e6)} / ${Math.round(m.all/1e6)}MB)`}
-    else if(m.type==="ready"){mem("ok",1);st="idle";$("rt").textContent=m.threads>1?"":"(ゆっくり動く設定です。画面を開き直すと速くなることがあります)";ui()}
+    else if(m.type==="ready"){mem("ok",1);st="idle";if(S.au&&!load.once)dev().then(()=>{if($("spk").value&&st==="idle")start()});load.once=true;$("rt").textContent=m.threads>1?"":"(ゆっくり動く設定です。画面を開き直すと速くなることがあります)";ui()}
     else if(m.type==="level"){lastBeat=Date.now();m.lv.forEach((v,i)=>{peak[i]=Math.max(peak[i],v);$(["lspk","lmic"][i]).style.width=Math.min(100,Math.sqrt(v)*100)+"%"});
       if(m.took&&m.took!==PERF.last){PERF.last=m.took;PERF.took.push(m.took);if(PERF.took.length>500)PERF.took.shift()}
-      if(st==="on"){const s=(Date.now()-t0)/1000;$("rs").textContent=(m.active?"通話中":"電話を待っています")+(m.lag>8||m.wait>4?"(文字起こしが遅れています)":m.took?`(直前の発言は${m.took.toFixed(1)}秒で文字に)`:"");if(m.active&&s>20)warn(peak[1]<.003?"自分の声が入っていません。マイクの選択を確認してください":"")}}
+      if(st==="on"){const s=(Date.now()-t0)/1000;$("rs").textContent=(m.off?`時間外です(${S.wa}から聞き取ります)`:m.hold?"通話中(終わってから文字にします)":m.active?S.how==="rec"?"録音中":S.how==="after"?"文字にしています":"通話中":"電話を待っています")+(m.lag>8||m.wait>4?"(文字起こしが遅れています)":m.took?`(直前の発言は${m.took.toFixed(1)}秒で文字に)`:"");if(m.active&&s>20)warn(peak[1]<.003?"自分の声が入っていません。マイクの選択を確認してください":"")}}
     else if(m.type==="call"){onCall(m,t0);if(m.kept)redoOK=true;if(!m.live)ui()}
+    else if(m.type==="wav"){const d=new Date(t0+m.from*1000),r={name:`通話_${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}.wav`,blob:m.blob,secs:m.secs,done:""};RECS.push(r);recDraw();keepRec(r)}
     else if(m.type==="stopped"){st="idle";ui()}
     else if(m.type==="filed"){st="idle";PERF.secs+=m.secs;PERF.busy+=m.busy;ui();$("rs").textContent=`完了(${mmss(m.secs)}の音声を${m.busy.toFixed(1)}秒で処理、${m.n}件)`;if(!m.n)say("声を聞き取れませんでした")}
     else if(m.type==="redone"){st="idle";ui();const k=run0+"-"+m.id,s=STREAM[k];if(!m.lines||!m.lines.length||!s){warn(m.lines&&s?"声を聞き取れなかったため、前の結果のままです":"やり直せる通話がありません");return}s.lines=m.lines;CALLS.filter(c=>c.parts.some(p=>p.sid===k)).forEach(c=>{if(c===V)stash();delete c.text;refresh(c,true)});list();$("rs").textContent=`やり直しました(${m.busy.toFixed(1)}秒)`}
     else if(m.type==="error"){const was=st;close();st=was==="load"?"need":"idle";ui();if(st==="need"){$("pt").textContent=m.text;$("pb").textContent="もう一度";$("pb").hidden=false}else warn("エラーが起きました: "+m.text)}};
-  addEventListener("beforeunload",e=>{if(st==="on"||CALLS.some(c=>!c.done))e.preventDefault()});
+  addEventListener("beforeunload",e=>{if(st==="on"||CALLS.some(c=>!c.done)||RECS.some(r=>!r.done))e.preventDefault()});
   navigator.mediaDevices?.addEventListener?.("devicechange",dev);
   (async()=>{
     if(await isolate())return;fetch("worklet.js").catch(()=>{}); // 準備の後すぐネットを切っても始められるように、先に保存しておく

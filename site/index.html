@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<title>電話メモ | 通話と録音を、端末の中だけで文字にする</title>
+<title>電話メモ | いつもの通話アプリの横で、会話をメモにする</title>
 <meta name="claude:search" content="通話や録音を端末の中で文字にするWebアプリ「電話メモ」の紹介サイト。機能、向いている仕事、料金、使い始め方、必要な環境を説明し、アプリを開く。青い地に会話と黄色いマーカー、白いメモ用紙の絵がある。製品紹介ページ、ランディングページ。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="通話や会議、取材の録音を、端末の中だけで文字にするWebアプリ。氏名・住所・日程などの項目も書き出します。音声を外部へ送りません。">
+<meta name="description" content="今お使いの通話アプリはそのままで、会話を文字にし、氏名・住所・日程などの欄へ振り分けるWebアプリ。音声を外部へ送りません。無料。">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<nav aria-label="ページ内"><b>電話メモ</b><a href="#can">できること</a><a href="#world">外国語</a><a href="#work">向いている仕事</a><a href="#plan">料金</a><a href="#start">使い始める</a><a href="#faq">よくある質問</a></nav>
+<nav aria-label="ページ内"><b>電話メモ</b><a href="#apps">使える通話</a><a href="#can">できること</a><a href="#plan">料金</a><a href="#start">使い始める</a><a href="#faq">質問</a></nav>
 <header class="band top"><div class="in hero">
   <div>
-    <h1><span class="nb">通話も録音も、</span><span class="nb">端末の中だけで</span><span class="nb">文字にする</span></h1>
-    <p>電話を受けながらの入力、会議や取材の録音、外国語のお客様との会話に使えます。通話では、氏名・住所・日程などの項目も自動で書き出します。</p>
+    <h1><span class="nb">いつもの</span><span class="nb">電話の横で、</span><span class="nb">会話がメモになる</span></h1>
+    <p>Zoom、Google Meet、LINEなど、PCの通話アプリは今のままで使えます。電話メモが会話を文字にし、氏名・住所・日程などの欄へ自動で振り分けます。音声は端末の外へ送りません。</p>
     <a class="btn" href="app/index.html">通話しながら使う</a> <a class="btn alt" href="app/write.html">録音を文字にする</a>
     <p class="small">すべての機能を無料で使えます。会員登録なし。試作版</p>
   </div>
@@ -40,8 +40,22 @@
   </div>
 </div></header>
 <main>
-<section class="band" id="can"><div class="in">
-  <h2>聞きながら書く手間を減らします</h2>
+<section class="band" id="apps"><div class="in">
+  <h2><span class="nb">通話アプリは、</span><span class="nb">変えなくてかまいません</span></h2>
+  <p class="lead">電話メモは、通話アプリの代わりではなく補助役です。PCから出る音か、保存された録音を使うので、アプリごとの登録や連携の設定はいりません。</p>
+  <div class="ways">
+    <div><h3>PCで通話する</h3><p class="apps">Zoom、Google Meet、LINE、Messenger、会社の電話アプリなど</p><p>PCから出る相手の声と、マイクの自分の声を聞き取ります。朝に一度始めておけば、決めた時間だけ自動で聞き取ります。</p></div>
+    <div><h3>録音が残るアプリを使う</h3><p class="apps">会議アプリの録画・録音など</p><p>録音が保存されるフォルダーを選んでおくと、増えた録音を順に文字にし、同じ場所へ文章を置きます。</p></div>
+    <div><h3>スマホで通話する</h3><p class="apps">スマホの電話アプリの録音機能など</p><p>通話中の音は、スマホの決まりでほかのアプリから取り込めません。通話の録音を、電話メモで開いて文字にします。</p></div>
+  </div>
+  <h3 class="mt28">通話が終わった後の扱いも選べます</h3>
+  <div class="scroll"><table class="how"><tr><th>選び方</th><th>通話中</th><th>終わった後</th></tr>
+    <tr><th>すぐ文字にする</th><td>話した順に文字が出る</td><td>項目を確かめてコピーする</td></tr>
+    <tr><th>終わってから文字にする</th><td>聞くだけで、PCの負担が軽い</td><td>自動で文字と項目になる</td></tr>
+    <tr><th>録音だけ保存する</th><td>録音する</td><td>選んだフォルダーに入る</td></tr></table></div>
+</div></section>
+<section class="band pale" id="can"><div class="in">
+  <h2>電話を切ったら、確かめてコピーするだけ</h2>
   <div class="feat">
     <div><h3>電話に出ると自動で始まる</h3><p>待ち受けにしておくと、お客様と自分の会話が始まったことを聞き分けて文字にします。どちらの発言かも分かれます。</p></div>
     <div><h3>続けて来た電話を分ける</h3><p>名乗りの言葉、終わりのあいさつ、無音から切れ目を判断し、お客様ごとの画面に分けます。違っていたら、後からつなげたり分けたりできます。</p></div>
@@ -52,8 +66,8 @@
   </div>
   <figure><img class="shot" src="app.png" width="1366" height="1000" alt="電話メモの画面。上に通話の一覧、左に会話の文字起こし、中央に会話の整理と抽出結果、右に電卓がある"><figcaption>合成音声で、お客様2人の電話を続けて文字にした画面です。業種のひな形を選ぶと、書き出す項目が変わります。</figcaption></figure>
 </div></section>
-<section class="band pale" id="world"><div class="in">
-  <h2>外国語の会話を、その場で日本語に</h2>
+<section class="band" id="world"><div class="in">
+  <h2>外国語の電話も、日本語で読みながら話せる</h2>
   <p class="lead">英語・中国語・韓国語の会話を文字にし、日本語の訳を並べます。日本語で話した言葉も相手の言葉に訳します。翻訳も端末の中で行います。</p>
   <div class="feat">
     <div><h3>訳を日本語に戻して見せる</h3><p>相手の言葉に訳した文を、もう一度日本語に戻して並べます。意味がずれていないかを、外国語が分からなくても見当を付けられます。</p></div>
@@ -63,8 +77,8 @@
   </div>
   <figure><img class="shot" src="world.png" width="1366" height="860" loading="lazy" alt="外国語の会話の画面。左に英語の発言と日本語の訳が交互に並び、右によく使う文の一覧がある"><figcaption>合成音声の英語と日本語を文字にし、訳した画面です。機械の訳には間違いがあります。契約や医療など大事な話は、通訳できる人にも確かめてください。</figcaption></figure>
 </div></section>
-<section class="band" id="work"><div class="in">
-  <h2>文字起こしがいる仕事に、広く使えます</h2>
+<section class="band pale" id="work"><div class="in">
+  <h2>受付、会議、取材、字幕づくりに</h2>
   <div class="feat">
     <div><h3>コールセンター・電話の受付</h3><p>共通のひな形のほか、引っ越し、修理、予約、注文、不動産のひな形があります。選ぶと、取り出す項目と聞き忘れの一覧が変わります。</p></div>
     <div><h3>店や宿、窓口の外国語対応</h3><p>マイク1つで、対面の会話も訳せます。画面の訳を見せながら話すこともできます。</p></div>
@@ -73,14 +87,14 @@
     <div><h3>動画の字幕</h3><p>文字起こしを、時刻付きの字幕ファイル(SRT)で保存できます。表(CSV)でも保存できます。</p></div>
   </div>
 </div></section>
-<section class="band pale" id="plan"><div class="in">
-  <h2>料金</h2>
-  <p class="lead"><b>すべての機能を無料で使えます。</b>文字起こし、項目の取り出し、推敲、外国語の翻訳のどれにも、使う回数の制限はありません。会員登録も、支払いの情報もいりません。</p>
+<section class="band" id="plan"><div class="in">
+  <h2>無料で、全部使えます</h2>
+  <p class="lead">文字起こし、項目の取り出し、推敲、外国語の翻訳のどれにも、使う回数の制限はありません。会員登録も、支払いの情報もいりません。</p>
   <p class="mt18">無料にできるのは、計算をお使いの端末で行い、サーバーの費用がほとんどかからないためです。将来、有料の機能を設けるときは、このサイトで先に知らせます。知らないうちに料金がかかることはありません。</p>
 </div></section>
-<section class="band" id="score"><div class="in two">
+<section class="band pale" id="score"><div class="in two">
   <div>
-    <h2>話し方を採点して、上手な人に近づける</h2>
+    <h2>自分の話し方を、点数で振り返る</h2>
     <p>速さ、抑揚、間、復唱など8項目を100点満点で出します。住所や日程の確認に何分かかったかも分かります。</p>
     <p>上手な人の通話を「お手本」に登録すると、その人の速さや間が目標になります。</p>
     <p>目標の数値は仮のもので、応対の良し悪しを保証しません。人事評価ではなく、本人の練習にお使いください。</p>
@@ -102,25 +116,25 @@
 </div></section>
 <section class="band top"><div class="in two">
   <p class="big"><span class="nb">音声も文字も、</span><span class="nb">端末の外へ送りません。</span><br><span class="nb">2回目からは</span><span class="nb">ネットなしでも動きます。</span></p>
-  <div><p>初回に、音声認識のデータ(約450MB。外国語は別に235〜309MB)をこのサイトからブラウザへ受け取ります。録音、文字起こし、採点は、すべてお使いの端末の中で行います。</p><p>音声と文字は、画面を閉じると消えます。文字は、保存を選んだときだけ端末に残ります。</p></div>
+  <div><p>初回に、音声認識のデータ(約430MB。外国語は別に235〜309MB)をこのサイトからブラウザへ受け取ります。録音、文字起こし、採点は、すべてお使いの端末の中で行います。</p><p>音声と文字は、画面を閉じると消えます。文字と録音は、保存を選んだときだけ端末に残ります。</p></div>
 </div></section>
 <section class="band" id="start"><div class="in">
-  <h2>アイコンから、すぐ開けるようにする</h2>
-  <p class="mt18">ブラウザで開いたまま使うことも、アプリとして追加することもできます。追加すると、デスクトップやスマホにアイコンができ、押すだけで専用の画面が開きます。</p>
+  <h2>ブラウザでも、アプリとしても</h2>
+  <p class="mt18">どちらも中身は同じです。アプリとして追加すると、デスクトップやスマホにアイコンができ、押すだけで専用の画面が開きます。</p>
   <ul class="list"><li><b>PC(Chrome・Edge):</b> 画面上の「アプリとして追加」を押します。出ないときは、ブラウザのメニューからアプリとしてインストールします。</li><li><b>Android(Chrome):</b> メニューの「ホーム画面に追加」を押します。</li><li><b>iPhone(Safari):</b> 共有ボタンから「ホーム画面に追加」を押します。</li></ul>
-  <h2 class="mt28">通話で使うときの手順(PC)</h2>
+  <h2 class="mt28">PCの通話で使う、3つの手順</h2>
   <ol class="steps">
     <li><h3>初回だけ準備する</h3><p>「音声認識の準備をする」を押します。データを受け取り終わるまで、そのまま待ちます。</p></li>
     <li><h3>毎朝、待ち受けを始める</h3><p>共有の画面で「画面全体」を開き、画面の画像を押して選び、「システム オーディオを共有」をオンにします。画面の映像は使いません。</p></li>
-    <li><h3>いつもどおり電話に出る</h3><p>ページを開いたままにしておけば、会話が始まると自動で動きます。</p></li>
+    <li><h3>いつもどおり電話に出る</h3><p>画面を開いたままにしておけば、会話が始まると自動で動きます。聞き取る時間帯も決められます。</p></li>
   </ol>
   <p class="mt28"><b>お客様の声が入らないときは、</b>Windowsの音の設定で、電話に使っているヘッドセットを「既定の出力」にしてください。</p>
 </div></section>
 <section class="band pale" id="need"><div class="in two">
   <div>
-    <h2>必要な環境</h2>
+    <h2>使えるPCとスマホ</h2>
     <table>
-      <tr><th>通話中の入力</th><td>PC版の最新のChromeかEdge。Windowsを想定しています</td></tr>
+      <tr><th>通話中の入力</th><td>PC版の最新のChromeかEdge。Windowsを想定しています。Macは、macOSとブラウザの版によって相手の声を取り込めないことがあります</td></tr>
       <tr><th>録音の文字起こし</th><td>PC版の最新のChromeかEdge。スマホでも開けますが、機種によっては動かないことがあります</td></tr>
       <tr><th>外国語の会話</th><td>PC版の最新のChromeかEdge。メモリーを約600〜850MB使います(8GB以上を推奨)。話し言葉は英語・中国語(広東語を含む)・韓国語です</td></tr>
       <tr><th>スマホの通話</th><td>スマホの決まりで、通話の音をアプリから直接は取り込めません。スピーカーにして別の端末のマイクで聞き取るか、録音したファイルを使います</td></tr>
@@ -132,7 +146,7 @@
     </table>
   </div>
   <div>
-    <h2>使う前に知っておくこと</h2>
+    <h2>先に知っておいてほしいこと</h2>
     <ul class="list">
       <li><b>聞き間違いがあります。</b>雑音や話し方によって精度は変わります。必ず人が確かめてください。</li>
       <li><b>会社で使うときは許可を取ってください。</b>録音の案内や保存の決まりも、会社に従ってください。</li>
@@ -146,11 +160,11 @@
   <h2>よくある質問</h2>
   <div class="faq">
     <details><summary>音声が外へ送られていないと、どう確かめられますか</summary><p>一度準備が済んだら、ネットを切って使ってみてください。そのまま動きます。画面のプログラムも、このサイト以外との通信をブラウザに禁じる設定にしています。</p></details>
-    <details><summary>どんな電話でも使えますか</summary><p>PCのアプリで通話し、音がPCから出る電話なら使える見込みです。スマホや固定電話の通話は直接取り込めないので、録音したファイルを使ってください。</p></details>
+    <details><summary>どんな電話でも使えますか</summary><p>音がPCから出る通話なら、アプリの種類を問わず使える作りです。ただし、アプリごとの実際の確認はこれからです。スマホや固定電話の通話は直接取り込めないので、録音したファイルを使ってください。</p></details>
     <details><summary>どのくらい正確ですか</summary><p>声の大きさ、雑音、話し方で変わります。名前と住所は間違えやすいので「要確認」と付けます。必ず人が確かめる前提で作っています。</p></details>
     <details><summary>録音ファイルの文字起こしには、どのくらいかかりますか</summary><p>性能がふつうのPCで、録音の長さの3分の1から半分ほどが目安です。M4Aは60分までにしてください。</p></details>
     <details><summary>ベトナム語やポルトガル語は使えますか</summary><p>今は使えません。端末の中で動く大きさの音声認識が、この言葉に対応していないためです。</p></details>
-    <details><summary>記録はどこに残りますか</summary><p>画面を閉じると消えます。保存を選んだ文字だけが、お使いの端末に残ります。運営者は見られません。</p></details>
+    <details><summary>記録はどこに残りますか</summary><p>画面を閉じると消えます。保存を選んだ文字と録音だけが、お使いの端末に残ります。運営者は見られません。</p></details>
   </div>
 </div></section>
 </main>

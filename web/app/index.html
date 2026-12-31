@@ -14,16 +14,17 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<header><h1>電話メモ</h1><nav class="tabs" aria-label="使い方の切り替え"><a href="index.html" aria-current="page">通話しながら入力</a><a href="write.html">録音を文字にする</a><a href="world.html">外国語の会話</a></nav><span id="envb" class="envb" hidden></span><p>音声と文字は、この端末の外へ送りません。画面を閉じると消えます。</p><button id="ib">アイデアを送る</button><button id="inst" hidden>アプリとして追加</button><a href="help.html" target="_blank" rel="noopener">使い方</a></header>
+<header><h1>電話メモ</h1><nav class="tabs" aria-label="使い方の切り替え"><a href="index.html" aria-current="page">通話しながら入力</a><a href="write.html">録音を文字にする</a><a href="world.html">外国語の会話</a></nav><span id="envb" class="envb" hidden></span><p>音声と文字は、この端末の外へ送りません。保存しなければ、画面を閉じると消えます。</p><button id="ib">アイデアを送る</button><button id="inst" hidden>アプリとして追加</button><a href="help.html" target="_blank" rel="noopener">使い方</a></header>
 <section id="pick" hidden><h2>どんな仕事で使いますか</h2><p class="hint">取り出す項目が変わります。後から変えられます。</p><div class="row" id="pk"></div></section>
 <section id="rec">
-  <div id="prep" hidden><div class="row flush"><button class="main" id="pb">音声認識の準備をする</button><span id="pt" role="status">最初に1回だけ、音声認識のデータ(約450MB)を受け取ります。</span></div><progress id="pg" value="0" max="1" aria-label="準備の進み具合"></progress></div>
-  <div id="ctl" hidden><div class="row flush"><button class="main" id="go" disabled>待ち受けを始める</button><button id="cut" disabled>ここで通話を区切る</button><span id="rs" role="status"></span><span id="rt" class="hint"></span><span id="rw" role="alert"></span></div>
+  <div id="prep" hidden><div class="row flush"><button class="main" id="pb">音声認識の準備をする</button><span id="pt" role="status">最初に1回だけ、音声認識のデータ(約430MB)を受け取ります。</span></div><progress id="pg" value="0" max="1" aria-label="準備の進み具合"></progress></div>
+  <div id="ctl" hidden><div class="row"><label>通話の扱い <select id="hw"><option value="now">すぐ文字にする</option><option value="after">通話が終わってから文字にする</option><option value="rec">録音だけ保存する(文字にしない)</option></select></label><label id="wvl"><input type="checkbox" id="wv"> 録音も保存する</label><span id="hwm" class="hint"></span></div><div class="row flush"><button class="main" id="go" disabled>待ち受けを始める</button><button id="cut" disabled>ここで通話を区切る</button><span id="rs" role="status"></span><span id="rt" class="hint"></span><span id="rw" role="alert"></span></div>
   <div class="row"><label>お客様の声 <select id="spk"></select></label><span class="meter" aria-hidden="true"><i id="lspk"></i></span>
   <label>自分のマイク <select id="mic"></select></label><span class="meter" aria-hidden="true"><i id="lmic"></i></span>
   <label class="file">録音ファイルを文字起こし<input type="file" id="wav" accept="audio/*"></label></div>
   <details id="how"><summary>始め方</summary><p class="hint">始めるときに共有の画面が出ます。①「画面全体」を開く ②<strong>画面の画像を1つ押して選ぶ</strong> ③「システム オーディオを共有」をオンにする ④「共有」を押す。②をしないと「共有」は押せません。画面の映像は使いません。</p></details></div>
 </section>
+<section id="recs" hidden><div class="row flush"><h2>録音</h2><button id="rdir">保存先のフォルダーを選ぶ</button><span id="rdm" class="hint" role="status"></span></div><div id="rl"></div><p class="hint">左に相手、右に自分の声が入ります。録音は暗号化されません。お客様への案内と保管は、会社の決まりに従ってください。</p></section>
 <section id="calls"><div class="row"><h2>通話の一覧</h2><button id="done">入力済みにする</button><select id="join" aria-label="前の電話の続きにする"></select><button id="wipe">入力済みを消す</button></div><div id="cl"></div>
   <div id="same" hidden><span id="sm"></span> <button class="main" id="yes">続きとして表示する</button> <button id="no">別のお客様</button></div>
   <div id="next2" hidden><span id="nx"></span> <button class="main" id="goLive">通話中の画面へ</button></div></section>
@@ -86,6 +87,11 @@
   <p><label for="sil">発言を区切る無音</label><input type="range" id="sil" min="0.3" max="1.2" step="0.1"><span id="silv"></span></p>
   <p><label><input type="checkbox" id="keep"> 調整のため、直前の通話の音をメモリーに残す(画面を閉じると消えます)</label></p>
   <button id="redo" disabled>直前の通話を、今の設定で文字起こしし直す(待ち受けを止めてから)</button>
+  <h3>聞き取る時間</h3>
+  <p><label><input type="checkbox" id="wn"> 決めた時間だけ聞き取る</label> <label>始まり <input type="time" id="wa"></label> <label>終わり <input type="time" id="wb"></label> <label><input type="checkbox" id="wd"> 平日だけ</label></p>
+  <p class="hint">待ち受けを始めたままにしておくと、時間外は音を使わず、始まりの時刻から自動で聞き取ります。通話の途中で終わりの時刻が来たときは、その通話の最後まで聞きます。</p>
+  <p><label><input type="checkbox" id="au"> 画面を開いたら自動で待ち受けを始める</label></p>
+  <p class="hint">「お客様の声」に「ステレオ ミキサー」などの機器を選んだときに使えます。「PCから出る音」は、ブラウザの決まりで毎回の許可がいるため、自動では始められません。</p>
   <h3>通話の切れ目</h3>
   <p class="setrow"><label for="greet">名乗りの言葉(自分がこう言ったら次のお客様)</label><br><input id="greet" class="w100"></p>
   <p class="setrow"><label for="close">終わりのあいさつ</label><br><input id="close" class="w100"></p>
@@ -109,6 +115,7 @@
 <script src="common.js"></script>
 <script src="engine.js"></script>
 <script src="idea.js"></script>
+<script src="folder.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>

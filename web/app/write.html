@@ -27,6 +27,8 @@
   <p id="ws" role="status"></p><p id="we" role="alert"></p>
   <audio id="au" controls hidden></audio>
 </section>
+<section id="wat" hidden><div class="row flush"><h2>録音フォルダーを見張る</h2><button id="wdir">フォルダーを選ぶ</button><button id="woff" hidden>見張りをやめる</button><span id="wm" role="status"></span></div>
+  <p class="hint">会議や通話のアプリが録音を保存するフォルダーを選びます。新しい録音が増えると自動で文字にし、同じ場所に文章のファイルを置きます。この画面は開いたままにしてください。</p></section>
 <section id="txt">
   <div class="row flush"><h2 id="wt">文字起こし</h2><button id="cp" class="main" disabled>コピー</button><button id="s1" disabled>文章で保存</button><button id="s2" disabled>字幕で保存(SRT)</button><button id="s3" disabled>表で保存(CSV)</button><button id="s4" hidden>録音を保存</button><button id="clr" disabled>消す</button></div>
   <div class="row"><label><input type="checkbox" id="tm" checked> 時刻を付ける</label><label>話者の名前 <input id="sp" value="担当、お客様" size="16"></label></div>
@@ -48,6 +50,7 @@
 <script src="plan.js"></script>
 <script src="polish.js"></script>
 <script src="common.js"></script>
+<script src="folder.js"></script>
 <script src="write.js"></script>
 </body>
 </html>
