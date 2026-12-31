@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja" translate="no" spellcheck="false" autocorrect="off" writingsuggestions="false">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types denwa">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1f5f8b">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="app.webmanifest">
+<title>外国語の会話 | 電話メモ</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="wr">
+<header><h1>電話メモ</h1><nav class="tabs" aria-label="使い方の切り替え"><a href="index.html">通話しながら入力</a><a href="write.html">録音を文字にする</a><a href="world.html" aria-current="page">外国語の会話</a></nav><span id="envb" class="envb" hidden></span><button id="inst" hidden>アプリとして追加</button><a href="help.html" target="_blank" rel="noopener">使い方</a></header>
+<div class="wrap">
+<p class="hint lead">外国語の会話を文字にし、日本語との間で訳します。音声も文字も、この端末の外へ送りません。機械の訳なので、大事な約束は通訳できる人にも確かめてください。</p>
+<section>
+  <div class="row flush" role="group" aria-label="相手の言葉"><b>相手の言葉</b><button data-l="en">英語</button><button data-l="zh">中国語</button><button data-l="ko">韓国語</button></div>
+  <div id="prep"><div class="row"><button class="main" id="pb">この言葉の準備をする</button><span id="pt" role="status"></span></div><progress id="pg" value="0" max="1" aria-label="準備の進み具合" hidden></progress></div>
+  <div id="ctl" hidden><div class="row"><button id="g1" class="main">PCの電話で使う</button><button id="g2">マイク1つで使う(対面・スピーカー)</button><label class="file">録音ファイルを訳す<input type="file" id="wav" accept="audio/*,.m4a,.mp3,.wav"></label><button id="stop" class="stop" hidden>止める</button></div>
+  <p class="hint">「PCの電話で使う」では、共有の画面で「画面全体」の画像を押して選び、「システム オーディオを共有」をオンにします。画面の映像は使いません。</p></div>
+  <p id="ws" role="status"></p><p id="we" role="alert"></p>
+</section>
+<div class="duo">
+<section>
+  <div class="row flush"><h2>会話と訳</h2><button id="cp" disabled>コピー</button><button id="s1" disabled>文章で保存</button><button id="clr" disabled>消す</button></div>
+  <div id="ls" class="wl"><p class="hint">話した言葉と訳がここに出ます。元の文章を押して直すと、訳もやり直します。</p></div>
+  <form id="fm" class="row"><input id="say" aria-label="日本語で書いて訳す" placeholder="日本語で書いて訳す" autocomplete="off"><button class="main" id="sg" disabled>訳す</button></form>
+</section>
+<section>
+  <h2>よく使う文</h2><p class="hint">あらかじめ用意した訳です。押すと左に大きく出ます。言葉の分かる人に一度見てもらうと安心です。</p><div id="ph"></div>
+</section>
+</div>
+<details id="planbox" class="card"><summary>プラン</summary><p id="plt"></p><div id="plk"><label>利用キー <input id="key" size="30" autocomplete="off"></label> <button id="kset">登録する</button><button id="kdel">消す</button><span id="km" role="status" class="hint"></span></div>
+<div id="plf" hidden><p class="hint">テスト環境だけの切り替えです。</p><button data-f="">販売前</button> <button data-f="free">無料</button> <button data-f="pro">有料</button></div></details>
+</div>
+<script src="env.js"></script>
+<script src="plan.js"></script>
+<script src="phrase.js"></script>
+<script src="common.js"></script>
+<script src="world.js"></script>
+</body>
+</html>

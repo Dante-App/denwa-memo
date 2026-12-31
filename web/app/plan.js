@@ -15,5 +15,5 @@ async function loadPlan(){
   if(force==="free"||force==="pro")Object.assign(PLAN,{mode:force,pro:force==="pro",who:"テスト",to:""});
   else if(!PLAN_KEY)Object.assign(PLAN,{mode:"trial",pro:true});
   else{const r=mem("key")?await checkKey(mem("key"),PLAN_KEY,day):"";Object.assign(PLAN,typeof r==="object"?{mode:"pro",pro:true,...r}:{mode:"free",pro:false,why:r})}
-  document.querySelectorAll("[data-pro]").forEach(e=>{e.textContent=PLAN.mode==="trial"?"有料プラン予定・今は無料":PLAN.pro?"有料プラン":"有料プランの機能"});return PLAN}
+  document.querySelectorAll("[data-pro]").forEach(e=>{e.textContent=PLAN.mode==="trial"?"":PLAN.pro?"有料プラン":"有料プランの機能";e.hidden=!e.textContent});return PLAN}
 const needPro=k=>PLAN.pro?"":`「${PRO[k]}」は有料プランの機能です。`;

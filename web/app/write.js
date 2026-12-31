@@ -87,7 +87,8 @@ $("pts").onclick=()=>{const no=needPro("polish");if(no){$("pm").textContent=no;r
 // ---- 始まり ----
 const lack=()=>!navigator.storage?.getDirectory||!self.DecompressionStream||!self.OfflineAudioContext||!self.AudioWorkletNode?"このブラウザでは使えません。最新のChrome・Edge・Safariで開いてください。":!self.isSecureContext?"安全な接続(https)で開いてください。":"";
 function prep(){$("pb").hidden=true;$("pg").hidden=false;$("pt").textContent="音声認識の準備をしています";W.postMessage(initMsg())}
-(async()=>{const x=lack();if(x){$("pt").textContent=x;return}if(await isolate())return;
+(async()=>{const x=lack();if(x){$("pt").textContent=x;return}if(await isolate())return;fetch("worklet.js").catch(()=>{}); // 準備の後すぐネットを切っても始められるように、先に保存しておく
+  
   try{W=new Worker(js("asr.js"),{type:"module"})}catch(e){$("pt").textContent="音声認識を始められませんでした。";return}
   W.onerror=()=>{$("pt").textContent="音声認識を始められませんでした。ブラウザを最新にしてください。"};
   W.onmessage=e=>{const m=e.data;

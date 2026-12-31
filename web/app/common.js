@@ -8,8 +8,8 @@ const again=async()=>{await loadPlan();show();dispatchEvent(new Event("plan"))};
 q("kset").onclick=async()=>{const r=await checkKey(q("key").value,PLAN_KEY,new Date().toISOString().slice(0,10));if(typeof r==="string"){q("km").textContent=r+"。";return}mem("key",q("key").value.trim());q("key").value="";q("km").textContent="登録しました。";again()};
 q("kdel").onclick=()=>{mem("key",null);q("km").textContent="この端末から消しました。";again()};
 q("plf").querySelectorAll("button").forEach(b=>b.onclick=()=>{mem("force",b.dataset.f||null);again()});again()}
-// 動かしてよいプログラムを、この2つの名前だけに限る
-const TT=self.trustedTypes?.createPolicy("denwa",{createScriptURL:s=>{if(s==="asr.js"||s==="sw.js")return s;throw new TypeError("許可していないプログラムです")}}),js=s=>TT?TT.createScriptURL(s):s;
+// 動かしてよいプログラムを、決めた名前だけに限る
+const TT=self.trustedTypes?.createPolicy("denwa",{createScriptURL:s=>{if(s==="asr.js"||s==="trans.js"||s==="sw.js")return s;throw new TypeError("許可していないプログラムです")}}),js=s=>TT?TT.createScriptURL(s):s;
 async function isolate(){ // 音声認識を速くする設定が入るのは、2回目に開いたときから。初回だけ自動で開き直す
   if(!crossOriginIsolated&&navigator.serviceWorker){try{await navigator.serviceWorker.register(js("sw.js"));await navigator.serviceWorker.ready;if(!sessionStorage.getItem("cx-re")){sessionStorage.setItem("cx-re","1");location.reload();return true}}catch(e){}}
   else if(navigator.serviceWorker)navigator.serviceWorker.register(js("sw.js")).catch(()=>{});return false}

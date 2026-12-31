@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false, fetch-depth: 0 }
-      - run: node test.js && node test_talk.js && node test_calls.mjs && node test_write.mjs && node test_security.mjs
+      - run: node test.js && node test_talk.js && node test_calls.mjs && node test_write.mjs && node test_world.mjs && node test_security.mjs
       - name: 音声認識のデータを受け取る(SHA-256で確認)
         run: python3 app/setup.py
       - name: モデルを層ごとに分ける(メモリーを減らすため)
@@ -26,6 +26,10 @@ jobs:
         run: |
           python3 build_web.py model node_modules/onnxruntime-web/dist test
           mv ../prod/public public; mv public-test public/test
+      - name: 外国語のデータを作る(SHA-256で確認。両方の環境で共用する)
+        run: |
+          .venv/bin/python make_multi.py ../multi public/data/model model/silero_vad.onnx
+          test "$(du -sm public | cut -f1)" -lt 950
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with: { path: public }
   deploy:

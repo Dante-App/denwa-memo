@@ -17,7 +17,7 @@
 <ul class="list">
 <li>仕事でも使えます。今はすべての機能を無料で使えます。有料プランを始めるときは、対象の機能と金額をこのサイトで先に知らせます。</li>
 <li>他人の会話や、権利のある音声を文字にするときは、必要な許可を取ってください。</li>
-<li>改変したものや、そのままの再配布はご遠慮ください。紹介するときは、このサイトへのリンクをお使いください。同梱の部品には、それぞれのライセンスが優先します。</li>
+<li>改変したものや、そのままの再配布はご遠慮ください。紹介するときは、このサイトへのリンクをお使いください。機械の訳だけで、契約や医療などの大事な判断をしないでください。同梱の部品には、それぞれのライセンスが優先します。</li>
 <li>試作版です。文字起こし、書き出した項目、採点の正しさは保証しません。必ず人が確かめてから使ってください。</li>
 <li>通話の録音とお客様の情報の扱いは、使う人の責任で、法令と会社の決まりに従ってください。</li>
 <li>使ったことで生じた損害について、運営者は法令で認められる範囲で責任を負いません。</li>
@@ -25,6 +25,8 @@
 <h2>使用部品</h2>
 <table>
 <tr><th>音声認識</th><td><a href="https://huggingface.co/nvidia/parakeet-tdt_ctc-0.6b-ja">NVIDIA Parakeet TDT-CTC 0.6B Japanese</a>(<a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>)。軽量版に変換されたものを、層ごとに分割して使用</td></tr>
+<tr><th>外国語の音声認識</th><td><a href="https://github.com/FunAudioLLM/SenseVoice">SenseVoiceSmall</a>(作成: Alibaba Group / FunAudioLLM。<a href="https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE">FunASR Model Open Source License 1.1</a>)。sherpa-onnxが変換した軽量版を、層ごとに分割して使用</td></tr>
+<tr><th>翻訳</th><td><a href="https://github.com/mozilla/translations">Mozilla Firefox Translations</a>のモデル(<a href="https://www.mozilla.org/MPL/2.0/">MPL 2.0</a>)。ブラウザで動く形に変換して使用。元のファイルの場所と変換の方法は<a href="https://github.com/Dante-App/denwa-memo/blob/main/multi_sources.json">公開しています</a></td></tr>
 <tr><th>認識の実行</th><td><a href="https://github.com/k2-fsa/sherpa-onnx">sherpa-onnx</a>(Apache 2.0。変換済みモデルの配布元)、<a href="https://github.com/microsoft/onnxruntime">ONNX Runtime Web</a>(MIT)</td></tr>
 <tr><th>声の検出</th><td><a href="https://github.com/snakers4/silero-vad">Silero VAD</a>(MIT)</td></tr>
 <tr><th>住所データ</th><td>日本郵便の郵便番号データを、posuto(MIT)から変換</td></tr>

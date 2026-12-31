@@ -21,6 +21,9 @@
 | `split_model.py` | 音声認識モデルを層ごとに分ける(メモリーを約3分の1に減らすため) |
 | `build_web.py` | 公開用フォルダーの作成 |
 
+## 外国語の会話
+`web/app/world.html` です。音声認識はSenseVoiceSmall(英・中・韓・広東語・日)、翻訳はFirefox Translationsのモデルで、中国語・韓国語は英語を経由します。データは `make_multi.py` が `multi_sources.json` の場所から受け取り、SHA-256で確かめて `/data/model/` に置きます。本番とテストで共用し、使う人の端末には初めて使うときにだけ入ります。定型文は `web/app/phrase.js` にあります。
+
 ## 取り出す項目
 
 業種ごとのひな形は、`app/index.html` の `FORMS`(項目)と `PRESETS`(伝えること・確認すること)です。両方に同じ名前で足すと、画面で選べるようになります。書き方は `FORMS` の上の説明を見てください。

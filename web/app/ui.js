@@ -117,13 +117,13 @@ function talk(us,an){const tag={};an.want.forEach(x=>tag[x.i]="要望");an.ask.f
   $("talk").replaceChildren(...us.map(u=>{const d=el("div","u "+(u.who==="c"?"c":""));d.id="u"+u.i;const s=el("span","",u.raw);if(V&&V.marks&&V.marks[u.i])s.append(el("em","",V.marks[u.i]));if(V&&u.i){const c=el("button","cutb","ここから次の通話");c.onclick=()=>splitAt(u.i);s.append(c)}if(tag[u.i])s.append(el("em","",tag[u.i]));d.append(el("b","",{c:"お客様",o:"自分","?":"―"}[u.who]),s);return d}))}
 function todo(an){
   for(const x of[...an.tell,...an.confirm])if(man[x.label]!==undefined){x.ok=man[x.label];x.half=false}
-  const row=(tx,cls,label,i,fn)=>{const d=el("div","td"+(cls==="ok"?" done":""));let t;if(fn){t=el("button","tag "+cls,label);t.title="押すと切り替わります";t.onclick=fn}else t=el("span","tag "+cls,label);const b=el(i==null?"span":"button","",tx);if(i!=null)b.onclick=()=>show(i);d.append(t,b);return d};
+  const row=(tx,cls,label,i,fn,say)=>{const d=el("div","td"+(cls==="ok"?" done":""));let t;if(fn){t=el("button","tag "+cls,label);t.title="押すと切り替わります";t.onclick=fn}else t=el("span","tag "+cls,label);const b=el(i==null?"span":"button","",tx);if(i!=null)b.onclick=()=>show(i);d.append(t,b);if(say&&cls!=="ok")d.append(el("small","",say));return d};
   const flip=x=>()=>{man[x.label]=!x.ok;x.ok=!x.ok;x.half=false;todo(an);if(MET)drawScore()};
   const box=(h,rows,empty)=>{const d=el("div");d.append(el("h3","",h),...(rows.length?rows:[el("p","hint",empty)]));return d};
   const top=box("お客様の要望と質問",[...an.want.map(x=>row(x.text,"none","要望",x.i)),...an.ask.map(x=>row(x.text,x.state==="ok"?"ok":"warn",{ok:"回答あり",hold:"折り返し",none:"未回答"}[x.state],x.i))],"まだありません");
   const two=el("div","two"),st=x=>x.ok?["ok","済み"]:x.half?["warn","要確認"]:["none","まだ"];
   const so=a=>[...a].sort((x,y)=>(x.ok?2:x.half?1:0)-(y.ok?2:y.half?1:0));
-  two.append(box("伝えること",so(an.tell).map(x=>row(x.label,...st(x),x.i,flip(x))),"ありません"),box("確認すること",so(an.confirm).map(x=>row(x.label,...st(x),x.i,flip(x))),"ありません"));
+  two.append(box("伝えること",so(an.tell).map(x=>row(x.label,...st(x),x.i,flip(x),x.say)),"ありません"),box("確認すること",so(an.confirm).map(x=>row(x.label,...st(x),x.i,flip(x),x.say)),"ありません"));
   const a=[top,two];if(an.promise.length)a.push(box("自分が約束したこと",an.promise.map(x=>row(x.text,"warn","対応",x.i)),""));$("td").replaceChildren(...a);
 }
 function drawScore(){
@@ -162,9 +162,20 @@ $("asModel").onclick=()=>{if(MET.speed==null&&MET.sd==null){$("mi").textContent=
 $("noModel").onclick=()=>{MODEL=null;mem("model",null);drawScore();goals()};$("noHist").onclick=()=>{mem("scores",null);hist()};
 function goals(){const g=goal();$("tg").replaceChildren(...[["lo","速さの下限(文字/分)",10],["hi","速さの上限(文字/分)",10],["slo","話す割合の下限(%)",5],["shi","話す割合の上限(%)",5],["sd","抑揚",.1],["gap","返事までの秒数",.1]].map(([k,l,s])=>{const b=el("label","",l),i=el("input");i.type="number";i.step=s;i.min=0;i.value=Math.round(g[k]*10)/10;i.disabled=!!MODEL;i.onchange=()=>{const v=parseFloat(i.value),n={...GOAL,[k]:v};if(!(v>0)||n.lo>=n.hi||n.slo>=n.shi||n.sd<=.4){i.value=GOAL[k];return}GOAL=n;mem("goal",n);drawScore()};b.append(i);return b}),...(MODEL?[el("p","hint","お手本の登録中は変更できません。")]:[]))}
 $("tgr").onclick=()=>{GOAL={...TARGET};mem("goal",null);goals();drawScore()};goals();
-$("cfg").value=CFGT;for(const n in PRESETS)$("preset").append(el("option","",n));
-$("preset").onchange=()=>{if($("preset").value){$("cfg").value=PRESETS[$("preset").value];$("cfgm").textContent="「この内容で使う」を押すと切り替わります。";$("preset").value=""}};
-$("cfgs").onclick=()=>{if(needPro("form")&&!Object.values(PRESETS).includes($("cfg").value)){$("cfgm").textContent=needPro("form")+"ひな形のままなら、無料で使えます。";return}const c=parseCfg($("cfg").value,SHOW);if(c.bad.length){$("cfgm").textContent="保存していません。"+c.bad.join("。");return}CFGT=$("cfg").value;CFG=c;man={};mem("cfg",CFGT);$("cfgm").textContent="保存しました。";if(R){AN=analyze(R.us,R.res,CFG);talk(R.us,AN);todo(AN);drawScore()}};
+// 確認すること・伝えることの編集。1行ずつ直せるようにし、中身は #cfg の文字に写す
+const cfgRows=t=>t.split(/\r?\n/).map(l=>l.trim()).filter(l=>l&&l[0]!=="#").map(l=>{const f=l.normalize("NFKC").split("|").map(x=>x.trim());return{k:f[0],a:f[1]||"",on:f[2]||"",ok:f[3]||"",say:f[4]||""}}),
+  rowText=r=>(r.k==="必須"?[r.k,r.a]:[r.k,r.a,r.on,r.ok,r.say]).map(x=>x.replace(/\|/g,"/").trim()).join("|").replace(/\|+$/,""),STDROW=new Set([...Object.values(PRESETS),...Object.values(SETS)].flatMap(t=>cfgRows(t).map(rowText)));
+let CR=[];const chkDirty=()=>{$("cfg").value=CR.map(rowText).join("\n");$("cfgm").textContent="変更は、まだ反映していません。"};
+function chkDraw(){const inp=(r,k,l,ph)=>{const i=el("input");i.value=r[k];i.placeholder=ph;i.setAttribute("aria-label",l);i.oninput=()=>{r[k]=i.value;chkDirty()};return i},hd=el("div","fr fh");for(const t of["","種類","表示する文","出す場面","済みの言葉","言い方の例"])hd.append(el("span","",t));
+  $("ct").replaceChildren(hd,...CR.map((r,i)=>{const d=el("div","fr"),mv=el("span","mv");for(const[t,a,f,off]of[["↑","上へ",()=>CR.splice(i-1,0,CR.splice(i,1)[0]),!i],["↓","下へ",()=>CR.splice(i+1,0,CR.splice(i,1)[0]),i===CR.length-1],["×","消す",()=>CR.splice(i,1)]]){const b=el("button","",t);b.disabled=!!off;b.setAttribute("aria-label",(r.a||"新しい行")+"を"+a);b.onclick=()=>{f();chkDraw();chkDirty()};mv.append(b)}
+    const s=el("select");s.setAttribute("aria-label","種類");for(const k of["確認","伝える","必須"])s.append(el("option","",k));s.value=r.k;s.onchange=()=>{r.k=s.value;chkDraw();chkDirty()};d.append(mv,s);
+    if(r.k==="必須"){const x=inp(r,"a","必ず聞く項目","例: 氏名、電話番号");x.className="wide";d.append(x)}else d.append(inp(r,"a","表示する文","例: 保証書の有無"),inp(r,"on","出す場面","空なら毎回"),inp(r,"ok","済みの言葉","例: 保証書、保証期間"),inp(r,"say","言い方の例","なくてもかまいません"));return d}));
+  for(const b of $("sets").children)b.disabled=cfgRows(SETS[b.textContent]).filter(r=>r.k!=="必須").every(r=>CR.some(c=>c.k===r.k&&c.a===r.a))}
+function chkLoad(t){CR=cfgRows(t);$("cfg").value=t;chkDraw()}
+for(const n in PRESETS)$("preset").append(el("option","",n));for(const n in SETS){const b=el("button","",n);b.onclick=()=>{for(const r of cfgRows(SETS[n])){if(r.k==="必須"?!CR.some(c=>c.k==="必須"):!CR.some(c=>c.k===r.k&&c.a===r.a))CR.push(r)}chkDraw();chkDirty()};$("sets").append(b)}
+$("ca").onclick=()=>{CR.push({k:"確認",a:"",on:"",ok:"",say:""});chkDraw();chkDirty();$("ct").lastElementChild.querySelector("input").focus()};chkLoad(CFGT);
+$("preset").onchange=()=>{if($("preset").value){chkLoad(PRESETS[$("preset").value]);$("cfgm").textContent="「この内容で使う」を押すと切り替わります。";$("preset").value=""}};
+$("cfgs").onclick=()=>{if(needPro("form")&&!cfgRows($("cfg").value).every(r=>STDROW.has(rowText(r)))){$("cfgm").textContent=needPro("form")+"用意された行の組み合わせなら、無料で使えます。";return}const c=parseCfg($("cfg").value,SHOW);if(c.bad.length){$("cfgm").textContent="保存していません。"+c.bad.map(b=>b.replace(/^(\d+)行目を読めません/,"$1行目は「表示する文」と「済みの言葉」の両方がいります")).join("。");return}CFGT=$("cfg").value;CFG=c;man={};mem("cfg",CFGT);$("cfgm").textContent="保存しました。";if(R){AN=analyze(R.us,R.res,CFG);talk(R.us,AN);todo(AN);drawScore()}};
 function setTag(k,s){R.res[k].status=s;const t=$("t-"+k);t.className="tag "+s;t.textContent={ok:"確認済み",warn:"要確認",none:"未取得"}[s];$("f-"+k).classList.toggle("warn",s==="warn");$("f-"+k).classList.toggle("non",s==="none"&&!R.res[k].notes.length);$("c-"+k).hidden=s!=="warn";empties()}
 // 取れていない項目はたたむ。押すと全部出る(選んだ方を覚える)
 function empties(){for(const e of document.querySelectorAll("#out .f"))e.classList.toggle("must",CFG.need.includes(e.id.slice(2)));const n=document.querySelectorAll("#out .f.non:not(.must)").length,few=mem("emp")!==true;$("out").classList.toggle("few",few);$("emp").hidden=!n;$("emp").textContent=few?`取れていない項目も出す(${n}件)`:`取れていない項目をたたむ(${n}件)`}
@@ -296,13 +307,13 @@ $("tr").onclick=async()=>{if(!CALLS.some(c=>!c.live)){$("trm").textContent="ま�
     mem("form",t);for(const k in inputs)delete inputs[k];cur=0;CFG=parseCfg(CFGT,SHOW);$("fm").textContent="反映しました。"+(CFG.bad.length?"「伝えること・確認すること」も直してください: "+CFG.bad.join("。"):"");
     $("out").replaceChildren();if($("src").value.trim())run(!!(V&&V.live));return true};
   $("fa").onclick=()=>{rows.push({name:"",k:"有無",on:"",ans:"",h:false});draw();end();dirty()};$("fb").onchange=e=>{const v=e.target.value;if(e.target.selectedIndex){rows.push({b:v.normalize("NFKC"),name:v.normalize("NFKC")});draw();dirty()}};
-  for(const n in FORMS)$("fp").append(el("option","",n));$("fp").onchange=e=>{const v=e.target.value;if(!e.target.selectedIndex)return;e.target.selectedIndex=0;load(FORMS[v]);if(PRESETS[v])$("cfg").value=PRESETS[v];$("fm").textContent=`「${v}」のひな形です。「この項目で使う」を押すと切り替わります。`;pend=v};let pend="";
+  for(const n in FORMS)$("fp").append(el("option","",n));$("fp").onchange=e=>{const v=e.target.value;if(!e.target.selectedIndex)return;e.target.selectedIndex=0;load(FORMS[v]);if(PRESETS[v])chkLoad(PRESETS[v]);$("fm").textContent=`「${v}」のひな形です。「この項目で使う」を押すと切り替わります。`;pend=v};let pend="";
   $("fs").onclick=()=>{if(apply()&&pend){CFGT=$("cfg").value;$("cfgs").click();pend=""}};
   // 設定のファイル。ほかのPCや店舗へ渡せる。会話やお客様の情報は入らない
   $("fo").onclick=()=>{const a=el("a"),u=URL.createObjectURL(new Blob([JSON.stringify({app:"denwa-memo",v:1,items:FORMT,checks:CFGT},null,1)],{type:"application/json"}));a.href=u;a.download="電話メモ_項目の設定.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);$("fm").textContent="今使っている設定を保存しました。お客様の情報は入っていません。"};
   $("fi").onchange=async e=>{const f=e.target.files[0];if(!f)return;e.target.value="";let j;try{j=JSON.parse(await f.text())}catch(x){}
     if(!j||j.app!=="denwa-memo"||typeof j.items!=="string"||typeof j.checks!=="string"||parseForm(j.items).bad.length){$("fm").textContent="このファイルは、電話メモの設定として読めません。";return}
-    load(j.items);$("cfg").value=j.checks;pend="file";$("fm").textContent="読み込みました。「この項目で使う」を押すと切り替わります。"};
+    load(j.items);chkLoad(j.checks);pend="file";$("fm").textContent="読み込みました。「この項目で使う」を押すと切り替わります。"};
   load(FORMT);
   // 初めて開いた人には、仕事を選んでもらう
   if(!mem("form")&&!mem("ok")&&!mem("picked")){$("pick").hidden=false;for(const n in FORMS){const b=el("button","",n);b.onclick=()=>{$("fp").value=n;$("fp").onchange({target:$("fp")});$("fs").click();mem("picked",1);$("pick").hidden=true;say("「"+n+"」の項目で使います。「取り出す項目を変える」で、後から変えられます")};$("pk").append(b)}}
@@ -365,7 +376,8 @@ $("tr").onclick=async()=>{if(!CALLS.some(c=>!c.live)){$("trm").textContent="ま�
   addEventListener("beforeunload",e=>{if(st==="on"||CALLS.some(c=>!c.done))e.preventDefault()});
   navigator.mediaDevices?.addEventListener?.("devicechange",dev);
   (async()=>{
-    if(await isolate())return;
+    if(await isolate())return;fetch("worklet.js").catch(()=>{}); // 準備の後すぐネットを切っても始められるように、先に保存しておく
+  
     list();ui();dev();fetch("jusho.txt").then(r=>{if(!r.ok)throw 0;return r.text()}).then(loadAddr).catch(()=>warn("住所データを読めませんでした。住所の照合なしで動きます"));
     if(mem("ok"))load();else{st="need";ui()}})()
 }

@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<header><h1>電話メモ</h1><nav class="tabs" aria-label="使い方の切り替え"><a href="index.html" aria-current="page">通話しながら入力</a><a href="write.html">録音を文字にする</a></nav><span id="envb" class="envb" hidden></span><p>音声と文字は、この端末の外へ送りません。画面を閉じると消えます。</p><button id="ib">アイデアを送る</button><button id="inst" hidden>アプリとして追加</button><a href="help.html" target="_blank" rel="noopener">使い方</a></header>
+<header><h1>電話メモ</h1><nav class="tabs" aria-label="使い方の切り替え"><a href="index.html" aria-current="page">通話しながら入力</a><a href="write.html">録音を文字にする</a><a href="world.html">外国語の会話</a></nav><span id="envb" class="envb" hidden></span><p>音声と文字は、この端末の外へ送りません。画面を閉じると消えます。</p><button id="ib">アイデアを送る</button><button id="inst" hidden>アプリとして追加</button><a href="help.html" target="_blank" rel="noopener">使い方</a></header>
 <section id="pick" hidden><h2>どんな仕事で使いますか</h2><p class="hint">取り出す項目が変わります。後から変えられます。</p><div class="row" id="pk"></div></section>
 <section id="rec">
   <div id="prep" hidden><div class="row flush"><button class="main" id="pb">音声認識の準備をする</button><span id="pt" role="status">最初に1回だけ、音声認識のデータ(約450MB)を受け取ります。</span></div><progress id="pg" value="0" max="1" aria-label="準備の進み具合"></progress></div>
@@ -73,6 +73,13 @@
   <div class="row"><select id="fp" aria-label="業種のひな形"><option>業種のひな形を選ぶ…</option></select><button id="fo">設定をファイルに保存</button><label class="file">設定ファイルを読み込む<input type="file" id="fi" accept=".json,application/json"></label></div>
   <div id="ft"></div>
   <div class="row"><button id="fa">項目を作る</button><select id="fb" aria-label="用意されている項目を足す"></select><button id="fs" class="main">この項目で使う</button><span id="fm" class="hint" role="status"></span></div></details>
+<details id="chk" class="full"><summary>確認すること・伝えることを変える <span class="tag pro" data-pro></span></summary>
+  <p class="hint">通話中に「まだ」「済み」で並ぶ一覧です。仕事に合うまとまりを押して足し、いらない行は×で消します。1行ずつ作ることもできます。</p>
+  <div class="row"><select id="preset" aria-label="業種のひな形"><option value="">業種のひな形を選ぶ…</option></select><span>まとまりを足す:</span><span id="sets" class="row flush"></span></div>
+  <div id="ct"></div>
+  <p class="hint"><b>出す場面</b>: この言葉が会話に出たときだけ並べます。空なら毎回並べます。<b>済みの言葉</b>: この言葉が出たら「済み」にします。どちらも「、」で区切ります。<b>言い方の例</b>: 「まだ」の間、一覧に小さく出ます。</p>
+  <textarea id="cfg" hidden aria-label="設定の文字"></textarea>
+  <div class="row"><button id="ca">行を作る</button><button id="cfgs" class="main">この内容で使う</button><span id="cfgm" class="hint" role="status"></span></div></details>
 <details id="set" class="full"><summary>調整</summary><div class="sg"><div>
   <h3>聞き取り</h3>
   <p><label for="th">声の感度</label><input type="range" id="th" min="1" max="5" step="1"><span id="thv"></span></p>
@@ -86,9 +93,7 @@
   <p><label><input type="checkbox" id="fon"> 通話の後に、お客様に与えた印象の目安を出す</label></p>
   <h3>採点の目標</h3><div id="tg"></div><button id="tgr">目標を初期値に戻す</button>
   <h3>試した結果を伝える</h3><p class="hint">合っていた項目と直した項目の数、処理の速さをまとめます。お名前や会話の文字は入りません。「入力済みを消す」の前に押してください。</p>
-  <button id="tr">試した結果をコピー</button><p id="trm" class="hint" role="status"></p><textarea id="tro" readonly hidden aria-label="試した結果"></textarea></div>
-  <div><h3>伝えること・確認すること</h3><p class="hint">「種類|表示する文|きっかけの言葉|済みとみなす言葉」の順に、1行に1つ書きます。言葉は「、」で区切ります。</p>
-  <textarea id="cfg" aria-label="伝えること・確認することの設定"></textarea><div class="row"><button id="cfgs" class="main">この内容で使う</button><select id="preset" aria-label="ひな形"><option value="">ひな形を選ぶ</option></select></div><div id="cfgm" class="hint" role="status"></div></div></div></details>
+  <button id="tr">試した結果をコピー</button><p id="trm" class="hint" role="status"></p><textarea id="tro" readonly hidden aria-label="試した結果"></textarea></div></div></details>
 <details id="planbox" class="full"><summary>プラン</summary><p id="plt"></p><div id="plk"><label>利用キー <input id="key" size="30" autocomplete="off"></label> <button id="kset">登録する</button><button id="kdel">消す</button><span id="km" role="status" class="hint"></span></div>
 <div id="plf" hidden><p class="hint">テスト環境だけの切り替えです。</p><button data-f="">販売前</button> <button data-f="free">無料</button> <button data-f="pro">有料</button></div></details>
 <dialog id="idea" aria-labelledby="ih"><h2 id="ih">アイデアを送る</h2>
