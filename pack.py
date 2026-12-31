@@ -9,7 +9,7 @@ def pack(a):
     with open(src, "rb") as f:
         f.seek(off); r = f.read(STEP); b = gzip.compress(r, 6, mtime=0)
     n = f"{src.name}.{i:02d}.part"; (out / n).write_bytes(b)
-    return {"f": n, "n": len(b), "u": len(r), "h": hashlib.sha256(b).hexdigest()}
+    return {"f": n, "n": len(b), "u": len(r), "h": hashlib.sha256(b).hexdigest(), "r": hashlib.sha256(r).hexdigest()}
 
 
 def pack_all(srcs, out):
@@ -17,5 +17,6 @@ def pack_all(srcs, out):
     with ProcessPoolExecutor() as ex:
         for p in srcs:
             s = p.stat().st_size; files.append({"name": p.name, "size": s, "parts": list(ex.map(pack, [(p, i, o, out) for i, o in enumerate(range(0, s, STEP))]))})
-    v = hashlib.sha256(json.dumps(files).encode()).hexdigest()[:12]
+    # 版は元の中身だけで決める。圧縮の道具が変わっても、使う人が受け取り直さずに済む
+    v = hashlib.sha256(json.dumps([[f["name"], [p["r"] for p in f["parts"]]] for f in files]).encode()).hexdigest()[:12]
     (out / "manifest.json").write_text(json.dumps({"version": v, "files": files}))
