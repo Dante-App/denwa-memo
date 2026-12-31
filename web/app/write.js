@@ -40,7 +40,7 @@ const waitAt=n=>new Promise(r=>{const c=()=>{if(cut||at>=n){wake=null;r()}};wake
 async function files(list){
   if(busy||!ready||!list.length)return;if(!clear(true))return;warn("");busy=true;src="file";cut=false;list.forEach(f=>FILES.push({name:f.name,f,url:URL.createObjectURL(f)}));draw();let ok=0;const t0=Date.now();
   for(let k=0;k<FILES.length&&!cut;k++){const F=FILES[k],tag=FILES.length>1?`${k+1}/${FILES.length}件目 `:"";fromSec=k;at=0;say(tag+"音声を読み込んでいます");$("wp").hidden=false;$("wp").value=0;
-    const all=await length(F);F.all=all;if(all>5400&&F.f.size>4e6&&!/\.(wav|mp3)$/i.test(F.name)){warn(`「${F.name}」は90分を超えています。分けるか、MP3かWAVに変えてください。`);continue}
+    const all=await length(F);F.all=all;if(all>3600&&F.f.size>4e6&&!/\.(wav|mp3)$/i.test(F.name)){warn(`「${F.name}」は60分を超えています。分けるか、MP3かWAVに変えてください。`);continue}
     let two=null,sent=0,t1=Date.now();F.tag=tag;F.t1=t1;const fin=new Promise(r=>done=r);
     try{for await(const p of pieces(F.f)){if(cut)break;const o=new OfflineAudioContext(1,1,16000),b=await o.decodeAudioData(await p.arrayBuffer()),l=b.getChannelData(0),r=b.numberOfChannels>1?b.getChannelData(1):null;
         if(two===null){let d=0,s=0;if(r)for(let i=0;i<l.length;i+=7){d+=Math.abs(l[i]-r[i]);s+=Math.abs(l[i])+Math.abs(r[i])}two=!!r&&d>.3*s;W.postMessage({type:"scribe",who:two?[1,0]:[-1]})} // 左右で別の人なら、左=お客様・右=自分として分ける

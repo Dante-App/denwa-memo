@@ -50,6 +50,11 @@ async function text(x){
   const f=features(y),L=await infer(f),V=L.dims[2],d=L.data;let pr=-1,s="";
   for(let i=0;i<L.dims[1];i++){let m=0;for(let v=1;v<V;v++)if(d[i*V+v]>d[i*V+m])m=v;if(m!==pr&&m!==V-1)s+=TOK[m];pr=m}
   L.dispose();return s.replace(/▁/g," ").replace(/([?？])[。、]+/g,"$1").trim()}
+// 2人の声が続く所では、片方の文が抜けることがある。長さの割に文字が少なければ、いちばん静かな所で分けて聞き直し、文字が増えた方を使う
+async function full(x,deep){
+  const t=await text(x),sec=x.length/SR,len=s=>s.replace(/[\s、。?？]/g,"").length;if(!deep||sec<4||len(t)/sec>=4.5)return t;
+  const h=1600,n=Math.floor(x.length/h);let best=1e9,at=0;for(let i=Math.floor(n*.25);i<n*.75-1;i++){let s=0;for(let j=i*h;j<(i+2)*h;j++)s+=x[j]*x[j];if(s<best){best=s;at=(i+1)*h}}
+  const a=await full(x.slice(0,at+1600),deep-1),b=await full(x.slice(Math.max(0,at-1600)),deep-1);return len(a)+len(b)>=len(t)*1.2+2?(a+(a&&!/[。?？]$/.test(a)?"、":"")+b):t}
 // ---- 1人分の音 ----
 class Lane{
   constructor(who){this.who=who;this.chunks=[];this.base=0;this.n=0;this.at=0;this.end=0;this.gate=new Gate();this.h=new Float32Array(128);this.c=new Float32Array(128)}
@@ -62,7 +67,7 @@ class Lane{
       const s=this.gate.push(r,this.at,this.sil?{...cfg,sil:this.sil}:cfg);this.at+=512;if(s)out.push(...this.cut(s))}
     return out}
   cut([s,e]){const z=this.get(s,e),fl=floorOf(this.get(s-20*SR,e)),out=[];
-    const sil=this.sil||cfg.sil,post=this.sil?Math.min(POST,sil):POST;for(const[u,w]of quietSplit(z,fl,sil)){const a=Math.max(this.end,s+u-PRE*SR),b=Math.min(this.n,s+w+post*SR);this.end=s+w;out.push({who:this.who,t:(s+u)/SR,d:(w-u)/SR,x:this.get(a,b)})}return out}
+    const sil=this.sil||cfg.sil,post=this.sil?Math.min(POST,sil):POST;for(const[u,w]of quietSplit(z,fl,sil)){const a=Math.max(this.end,s+u-PRE*SR),b=Math.min(this.n,s+w+post*SR);this.end=s+w;out.push({who:this.who,t:(s+u)/SR,d:(w-u)/SR,mix:!!this.sil&&!this.now,x:this.get(a,b)})}return out}
   flush(){const s=this.gate.flush(this.n);return s?this.cut(s):[]}
 }
 // ---- 待ち受け ----
@@ -79,7 +84,7 @@ class Session{
   constructor(live,whos,single){this.live=live;this.single=single;this.lanes=whos.map(w=>new Lane(w));this.q=[];this.stop=false;this.lv=[0,0];this.lt=0;this.first={};this.ghost=new Ghost();
     this.calls=new Calls(c=>{if(cfg.keep){this.first[c.id]??=Math.max(0,(c.lines[0].t-1)*SR);if(!c.live)kept={id:c.id,from:this.first[c.id],pcm:this.lanes.map(l=>[l.who,Int16Array.from(l.get(this.first[c.id],l.n),v=>v*32768)])}}post("call",{...c,file:!live,kept:!c.live&&cfg.keep})},rule);this.out=[]}
   feed(a){a.forEach((c,i)=>{if(!this.lanes[i])return;this.lanes[i].push(c);let m=0;for(const v of c)m=Math.max(m,Math.abs(v));this.lv[i]=Math.max(this.lv[i],m/32768)});this.wake?.()}
-  async one(q){const c=performance.now(),t0=await text(q.x),t=this.ghost.drop(q.who,t0,q.x)?"":t0;this.took=performance.now()-c;busyMs+=this.took;return t}
+  async one(q){const c=performance.now(),t0=await(q.mix?full(q.x,2):text(q.x)),t=this.ghost.drop(q.who,t0,q.x)?"":t0;this.took=performance.now()-c;busyMs+=this.took;return t}
   async pump(){ // たまった発言を1つだけ文字にする
     const now=Math.max(...this.lanes.map(l=>l.at))/SR;this.q.sort((a,b)=>a.t-b.t);
     if(this.single){const q=this.q.shift();if(!q)return false;const t=await this.one(q);if(t){const l=line(q,t);if(this.tell)post("line",{line:l});else this.out.push(l)}return true}
@@ -112,7 +117,8 @@ onmessage=e=>{const m=e.data;
   else if(m.type==="cfg"){cfg={...cfg,...m.cfg};if(m.rule){rule=m.rule;S?.calls.rule(rule)}if(!cfg.keep)kept=null}
   else if(m.type==="start")job(async()=>{S=new Session(true,["客","自"]);m.port.onmessage=v=>S?.feed(v.data);post("started");await S.run();S=null;m.port.close();post("stopped")});
   // 録音を文字にする画面: 音を少しずつ受け取り、できた文を1つずつ返す
-  else if(m.type==="scribe")job(async()=>{const s=S=new Session(false,m.who,true);s.tell=true;busyMs=0;s.lanes.forEach(l=>l.sil=.4);if(m.port)m.port.onmessage=v=>s.feed(v.data);post("open");await s.run();S=null;m.port?.close();post("scribed",{busy:busyMs/1000,secs:Math.max(...s.lanes.map(l=>l.n))/SR,cut:!!s.abort})});
+  else if(m.type==="scribe")job(async()=>{const s=S=new Session(false,m.who,true);s.tell=true;busyMs=0;s.lanes.forEach(l=>{l.sil=.4;l.now=!!m.port}); // マイクのときは、遅れないよう聞き直しをしない
+    if(m.port)m.port.onmessage=v=>s.feed(v.data);post("open");await s.run();S=null;m.port?.close();post("scribed",{busy:busyMs/1000,secs:Math.max(...s.lanes.map(l=>l.n))/SR,cut:!!s.abort})});
   else if(m.type==="feed")S?.feed(m.ch);
   else if(m.type==="abort"){if(S){S.abort=true;S.wake?.()}}
   else if(m.type==="stop"){if(S){S.stop=true;S.wake?.()}}
