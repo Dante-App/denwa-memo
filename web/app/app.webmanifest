@@ -1,0 +1,40 @@
+{
+ "id": "./index.html",
+ "name": "電話メモ",
+ "short_name": "電話メモ",
+ "description": "通話や録音を、この端末の中だけで文字にします",
+ "lang": "ja",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#eef1f5",
+ "theme_color": "#1f5f8b",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-mask.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "通話しながら入力",
+   "url": "./index.html"
+  },
+  {
+   "name": "録音を文字にする",
+   "url": "./write.html"
+  }
+ ]
+}

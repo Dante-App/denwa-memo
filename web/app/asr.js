@@ -12,9 +12,9 @@ async function part(base,p,onByte){
     if(n!==p.n||hex(await crypto.subtle.digest("SHA-256",a))!==p.h)throw new Error("音声認識のデータが壊れています");return a
   }catch(e){onByte(-n);if(k>=2)throw e;await new Promise(s=>setTimeout(s,1500*(k+1)))}}}
 async function unpack(b,write){const rd=new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip")).getReader();for(;;){const{done,value}=await rd.read();if(done)break;write(value)}}
-const opened=async(d,n,mode)=>{const f=await d.getFileHandle(n,{create:true});try{return await f.createSyncAccessHandle({mode})}catch(e){if(e.name==="NoModificationAllowedError")throw new Error("電話メモが別のタブで開いています。そのタブを閉じてから開き直してください");throw e}};
-async function load(threads){
-  const base=new URL("./model/",import.meta.url).href,root=await navigator.storage.getDirectory(),mark=async()=>{try{return JSON.parse(await(await(await root.getFileHandle("denwa.json")).getFile()).text())}catch(e){return null}};
+const opened=async(d,n,mode)=>{const f=await d.getFileHandle(n,{create:true});try{return await f.createSyncAccessHandle({mode})}catch(e){if(e.name==="NoModificationAllowedError"||e.name==="InvalidStateError")throw new Error("電話メモが別のタブで開いています。そのタブを閉じてから開き直してください");throw e}};
+async function load(threads,place){
+  const base=new URL(place||"./model/",import.meta.url).href,root=await navigator.storage.getDirectory(),mark=async()=>{try{return JSON.parse(await(await(await root.getFileHandle("denwa.json")).getFile()).text())}catch(e){return null}};
   let man=null;const have=await mark();try{const r=await fetch(base+"manifest.json",{cache:"no-cache"});if(r.ok)man=await r.json()}catch(e){}man??=have;
   if(!man)throw new Error("音声認識のデータを受け取れません。ネットの接続を確かめてください");
   const dir=await root.getDirectoryHandle("denwa-model",{create:true}),names=new Set(man.files.map(f=>man.version+"-"+f.name));
@@ -49,7 +49,7 @@ async function text(x){
   let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));if(pk<.003)return"";const g=Math.min(20,.7/pk),y=new Float32Array(x.length+SR/4);for(let i=0;i<x.length;i++)y[i]=x[i]*g;
   const f=features(y),L=await infer(f),V=L.dims[2],d=L.data;let pr=-1,s="";
   for(let i=0;i<L.dims[1];i++){let m=0;for(let v=1;v<V;v++)if(d[i*V+v]>d[i*V+m])m=v;if(m!==pr&&m!==V-1)s+=TOK[m];pr=m}
-  L.dispose();return s.replace(/▁/g," ").trim()}
+  L.dispose();return s.replace(/▁/g," ").replace(/([?？])[。、]+/g,"$1").trim()}
 // ---- 1人分の音 ----
 class Lane{
   constructor(who){this.who=who;this.chunks=[];this.base=0;this.n=0;this.at=0;this.end=0;this.gate=new Gate();this.h=new Float32Array(128);this.c=new Float32Array(128)}
@@ -59,10 +59,10 @@ class Lane{
   async step(max){ // 声の有無を調べる
     const out=[];for(let k=0;k<max&&this.at+512<=this.n;k++){const x=this.get(this.at,this.at+512);let r;
       if(x.every(v=>Math.abs(v)<2e-4)){r=0}else{const o=await vad.run({x:new ort.Tensor("float32",x,[1,512]),h:new ort.Tensor("float32",this.h,[2,1,64]),c:new ort.Tensor("float32",this.c,[2,1,64])});this.h=o.new_h.data.slice();this.c=o.new_c.data.slice();r=o.prob.data[0]}
-      const s=this.gate.push(r,this.at,cfg);this.at+=512;if(s)out.push(...this.cut(s))}
+      const s=this.gate.push(r,this.at,this.sil?{...cfg,sil:this.sil}:cfg);this.at+=512;if(s)out.push(...this.cut(s))}
     return out}
   cut([s,e]){const z=this.get(s,e),fl=floorOf(this.get(s-20*SR,e)),out=[];
-    for(const[u,w]of quietSplit(z,fl,cfg.sil)){const a=Math.max(this.end,s+u-PRE*SR),b=Math.min(this.n,s+w+POST*SR);this.end=s+w;out.push({who:this.who,t:(s+u)/SR,d:(w-u)/SR,x:this.get(a,b)})}return out}
+    const sil=this.sil||cfg.sil,post=this.sil?Math.min(POST,sil):POST;for(const[u,w]of quietSplit(z,fl,sil)){const a=Math.max(this.end,s+u-PRE*SR),b=Math.min(this.n,s+w+post*SR);this.end=s+w;out.push({who:this.who,t:(s+u)/SR,d:(w-u)/SR,x:this.get(a,b)})}return out}
   flush(){const s=this.gate.flush(this.n);return s?this.cut(s):[]}
 }
 // ---- 待ち受け ----
@@ -78,11 +78,11 @@ const line=(q,tx)=>({t:Math.round(q.t*100)/100,d:Math.round(q.d*100)/100,who:q.w
 class Session{
   constructor(live,whos,single){this.live=live;this.single=single;this.lanes=whos.map(w=>new Lane(w));this.q=[];this.stop=false;this.lv=[0,0];this.lt=0;this.first={};this.ghost=new Ghost();
     this.calls=new Calls(c=>{if(cfg.keep){this.first[c.id]??=Math.max(0,(c.lines[0].t-1)*SR);if(!c.live)kept={id:c.id,from:this.first[c.id],pcm:this.lanes.map(l=>[l.who,Int16Array.from(l.get(this.first[c.id],l.n),v=>v*32768)])}}post("call",{...c,file:!live,kept:!c.live&&cfg.keep})},rule);this.out=[]}
-  feed(a){a.forEach((c,i)=>{this.lanes[i].push(c);let m=0;for(const v of c)m=Math.max(m,Math.abs(v));this.lv[i]=Math.max(this.lv[i],m/32768)});this.wake?.()}
+  feed(a){a.forEach((c,i)=>{if(!this.lanes[i])return;this.lanes[i].push(c);let m=0;for(const v of c)m=Math.max(m,Math.abs(v));this.lv[i]=Math.max(this.lv[i],m/32768)});this.wake?.()}
   async one(q){const c=performance.now(),t0=await text(q.x),t=this.ghost.drop(q.who,t0,q.x)?"":t0;this.took=performance.now()-c;busyMs+=this.took;return t}
   async pump(){ // たまった発言を1つだけ文字にする
     const now=Math.max(...this.lanes.map(l=>l.at))/SR;this.q.sort((a,b)=>a.t-b.t);
-    if(this.single){const q=this.q.shift();if(!q)return false;const t=await this.one(q);if(t)this.out.push(line(q,t));return true}
+    if(this.single){const q=this.q.shift();if(!q)return false;const t=await this.one(q);if(t){const l=line(q,t);if(this.tell)post("line",{line:l});else this.out.push(l)}return true}
     if(!this.calls.active){ // お客様の声が出るまで、自分の声は文字にしない
       const i=this.q.findIndex(q=>q.who==="客");if(i<0){this.q=this.q.filter(q=>now-q.t-q.d<30);return false}
       const q=this.q[i];q.tx??=await this.one(q);if(!q.tx){this.q.splice(i,1);return true}
@@ -90,7 +90,9 @@ class Session{
     const q=this.q.shift();if(!q)return false;const t=q.tx??await this.one(q);if(t)this.calls.add(line(q,t));return true}
   async run(){
     for(;;){let more=false;const last=this.stop;
-      for(const l of this.lanes){this.q.push(...await l.step(200));if(l.at+512<=l.n)more=true}
+      if(this.abort)break;
+      for(const l of this.lanes){if(!this.tell||this.q.length<8)this.q.push(...await l.step(200));if(l.at+512<=l.n)more=true}
+      if(this.tell&&Date.now()-this.lt>300){this.lt=Date.now();post("at",{at:Math.min(...this.lanes.map(l=>l.at),...this.q.map(q=>q.t*SR))/SR,lv:this.lv,wait:this.q.length});this.lv=[0,0]}
       if(last&&!more)for(const l of this.lanes)this.q.push(...l.flush());
       const did=await this.pump(),now=Math.min(...this.lanes.map(l=>l.at))/SR,talk=this.lanes.some(l=>l.gate.on);
       if(!this.single)this.calls.tick(now,talk||this.q.length>0||more);
@@ -102,12 +104,17 @@ class Session{
     if(!this.single)this.calls.finish()}
 }
 const fail=e=>{console.error(e);post("error",{text:e.message||String(e)})};
-async function offline(chs,single){const s=new Session(false,chs.map(c=>c[0]),single);chs.forEach(([,p],i)=>s.lanes[i].push(p));s.stop=true;busyMs=0;await s.run();return s}
+async function offline(chs,single){const s=new Session(false,chs.map(c=>c[0]),single);if(single&&!chs[0][0])s.lanes[0].sil=.4; // 2人の声が1本に入った録音は、短く区切らないと文が抜ける
+  chs.forEach(([,p],i)=>s.lanes[i].push(p));s.stop=true;busyMs=0;await s.run();return s}
 let work=Promise.resolve();const job=f=>work=work.then(f).catch(fail);
 onmessage=e=>{const m=e.data;
-  if(m.type==="init")job(()=>load(m.threads));
+  if(m.type==="init")job(()=>load(m.threads,m.model));
   else if(m.type==="cfg"){cfg={...cfg,...m.cfg};if(m.rule){rule=m.rule;S?.calls.rule(rule)}if(!cfg.keep)kept=null}
   else if(m.type==="start")job(async()=>{S=new Session(true,["客","自"]);m.port.onmessage=v=>S?.feed(v.data);post("started");await S.run();S=null;m.port.close();post("stopped")});
+  // 録音を文字にする画面: 音を少しずつ受け取り、できた文を1つずつ返す
+  else if(m.type==="scribe")job(async()=>{const s=S=new Session(false,m.who,true);s.tell=true;busyMs=0;s.lanes.forEach(l=>l.sil=.4);if(m.port)m.port.onmessage=v=>s.feed(v.data);post("open");await s.run();S=null;m.port?.close();post("scribed",{busy:busyMs/1000,secs:Math.max(...s.lanes.map(l=>l.n))/SR,cut:!!s.abort})});
+  else if(m.type==="feed")S?.feed(m.ch);
+  else if(m.type==="abort"){if(S){S.abort=true;S.wake?.()}}
   else if(m.type==="stop"){if(S){S.stop=true;S.wake?.()}}
   else if(m.type==="cut")S?.calls.finish();
   else if(m.type==="file")job(async()=>{const one=m.ch.length===1,s=await offline(m.ch,one);if(one)post("call",{id:1,live:false,file:true,lines:s.out.sort((a,b)=>a.t-b.t)});post("filed",{secs:m.ch[0][1].length/SR,busy:busyMs/1000,n:one?+!!s.out.length:s.calls.id})});

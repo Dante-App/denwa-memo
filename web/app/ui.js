@@ -51,7 +51,6 @@ const SAMPLES=[["標準(復唱あり・会社負担)",`自: お電話ありが�
 ["話者の区別なし",`山本といいます。来月の15日に千葉県船橋市本町2丁目3-4から埼玉県川口市栄町1-5-6へ引っ越します。電話番号は048-000-1234です。費用は自分で払います。1人暮らしです。照明の取り付けをお願いします。`]];
 const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 // 取り出す項目。SHOW=画面に出す順の [記号, 名前]、OWN=自分で作った項目
-const mem=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem("cx-"+k));if(v===null)localStorage.removeItem("cx-"+k);else localStorage.setItem("cx-"+k,JSON.stringify(v))}catch(e){return null}};
 let FORMT=mem("form")||FORMS["引っ越し"],SHOW,OWN,HIDE;
 const useForm=t=>{const f=parseForm(t);if(f.bad.length)return f.bad;FORMT=t;SHOW=f.show;OWN=f.own;HIDE=new Set(f.own.filter(o=>o.hide).map(o=>o.k));return null};
 if(useForm(FORMT))useForm(FORMS["引っ越し"]);
@@ -150,7 +149,7 @@ function drawFeel(){ // 印象の目安。点数も内容も保存しない
   $("is").textContent=F?"受付フォームを開く":"アイデアを保存する";$("in").textContent=F?"内容が入ったGoogleフォームが別のタブで開きます。確かめて「送信」を押すと届きます。":"このPCに保存します。まとめてファイルにして、担当者に渡してください。";
   const draw=()=>{const a=all();$("il").hidden=!a.length;$("il").firstChild.textContent=`このPCで書いたアイデア(${a.length}件)`;$("io").replaceChildren(...a.map(x=>el("p","",`${x.d} ${x.k}${x.p?" / "+x.p:""}\n${x.x}`)))};
   $("ib").onclick=()=>{$("im").textContent="";draw();D.showModal();$("ix").focus()};$("ic").onclick=()=>D.close();
-  $("is").onclick=()=>{const x={d:iso(new Date()),k:$("ik").value,p:$("ip").value,x:$("ix").value.trim(),v:"ブラウザ版 試作0.3"};if(!x.x){$("im").textContent="内容を書いてください。";return}
+  $("is").onclick=()=>{const x={d:iso(new Date()),k:$("ik").value,p:$("ip").value,x:$("ix").value.trim(),v:APP.v};if(!x.x){$("im").textContent="内容を書いてください。";return}
     const bad=ideaCheck(x.x,["name","kana","tel","from","to","company"].map(k=>inputs[k]?.value||""));if(bad.length){$("im").textContent=bad.join("、")+"が入っているようです。消してから進めてください。";return}
     mem("idea",[x,...all()].slice(0,100));$("ix").value="";draw();
     if(F)open(ideaUrl(IDEA_FORM,x),"_blank","noopener");$("im").textContent=F?"別のタブで「送信」を押してください。":"保存しました。"};
@@ -165,7 +164,7 @@ function goals(){const g=goal();$("tg").replaceChildren(...[["lo","速さの下�
 $("tgr").onclick=()=>{GOAL={...TARGET};mem("goal",null);goals();drawScore()};goals();
 $("cfg").value=CFGT;for(const n in PRESETS)$("preset").append(el("option","",n));
 $("preset").onchange=()=>{if($("preset").value){$("cfg").value=PRESETS[$("preset").value];$("cfgm").textContent="「この内容で使う」を押すと切り替わります。";$("preset").value=""}};
-$("cfgs").onclick=()=>{const c=parseCfg($("cfg").value,SHOW);if(c.bad.length){$("cfgm").textContent="保存していません。"+c.bad.join("。");return}CFGT=$("cfg").value;CFG=c;man={};mem("cfg",CFGT);$("cfgm").textContent="保存しました。";if(R){AN=analyze(R.us,R.res,CFG);talk(R.us,AN);todo(AN);drawScore()}};
+$("cfgs").onclick=()=>{if(needPro("form")&&!Object.values(PRESETS).includes($("cfg").value)){$("cfgm").textContent=needPro("form")+"ひな形のままなら、無料で使えます。";return}const c=parseCfg($("cfg").value,SHOW);if(c.bad.length){$("cfgm").textContent="保存していません。"+c.bad.join("。");return}CFGT=$("cfg").value;CFG=c;man={};mem("cfg",CFGT);$("cfgm").textContent="保存しました。";if(R){AN=analyze(R.us,R.res,CFG);talk(R.us,AN);todo(AN);drawScore()}};
 function setTag(k,s){R.res[k].status=s;const t=$("t-"+k);t.className="tag "+s;t.textContent={ok:"確認済み",warn:"要確認",none:"未取得"}[s];$("f-"+k).classList.toggle("warn",s==="warn");$("f-"+k).classList.toggle("non",s==="none"&&!R.res[k].notes.length);$("c-"+k).hidden=s!=="warn";empties()}
 // 取れていない項目はたたむ。押すと全部出る(選んだ方を覚える)
 function empties(){for(const e of document.querySelectorAll("#out .f"))e.classList.toggle("must",CFG.need.includes(e.id.slice(2)));const n=document.querySelectorAll("#out .f.non:not(.must)").length,few=mem("emp")!==true;$("out").classList.toggle("few",few);$("emp").hidden=!n;$("emp").textContent=few?`取れていない項目も出す(${n}件)`:`取れていない項目をたたむ(${n}件)`}
@@ -271,14 +270,14 @@ function trial(){
   for(const c of L){const r=pull(c.text??segText(c.lines),iso(c.start)).res;
     for(const[k]of SHOW){const n=N.get(k),a=fmt(k,r[k].value,opt()).trim(),x=c.LK[k],v=x?x.v.trim():null;if(a)n[0]++;
       if(!x){if(a)n[4]++}else if(v===a){if(a&&x.s==="ok")n[1]++;else if(a)n[4]++}else if(a)n[2]++;else n[3]++}}
-  const b=navigator.userAgent.match(/(Edg|Chrome|Firefox)\/(\d+)/),t=PERF.took,w=["電話メモの試用結果(数だけ。お客様の情報は入っていません)","版: ブラウザ版 試作0.3",`PC: 同時に動く数 ${navigator.hardwareConcurrency||"不明"}、メモリー ${navigator.deviceMemory?navigator.deviceMemory+"GB(目安)":"不明"}、ブラウザ ${b?b[1].replace("Edg","Edge")+" "+b[2]:"不明"}`,`通話: ${L.length}件`];
+  const b=navigator.userAgent.match(/(Edg|Chrome|Firefox)\/(\d+)/),t=PERF.took,w=["電話メモの試用結果(数だけ。お客様の情報は入っていません)","版: "+APP.v+(APP.env==="test"?"(テスト環境)":""),`PC: 同時に動く数 ${navigator.hardwareConcurrency||"不明"}、メモリー ${navigator.deviceMemory?navigator.deviceMemory+"GB(目安)":"不明"}、ブラウザ ${b?b[1].replace("Edg","Edge")+" "+b[2]:"不明"}`,`通話: ${L.length}件`];
   if(PERF.secs)w.push(`録音ファイル: ${Math.round(PERF.secs)}秒の音声を${PERF.busy.toFixed(1)}秒で処理`);
   if(t.length)w.push(`通話中: 1つの発言を文字にするまで 平均${(t.reduce((a,c)=>a+c,0)/t.length).toFixed(1)}秒、最長${Math.max(...t).toFixed(1)}秒`);
   w.push("","項目: 読み取れた通話 / 合っていた / 直した / 空だったので手で入れた / まだ確かめていない",...SHOW.filter(([k])=>N.get(k).some(x=>x)).map(([k,l])=>l+": "+N.get(k).join(" / ")));return w.join("\r\n")}
 $("tr").onclick=async()=>{if(!CALLS.some(c=>!c.live)){$("trm").textContent="まだ通話がありません。録音ファイルか待ち受けで試してから押してください。";return}
   const t=trial();$("tro").hidden=false;$("tro").value=t;$("trm").textContent=await copy(t)?"コピーしました。下の内容がすべてです。":"コピーできませんでした。下の文字を選んでコピーしてください。"};
 // ---- 取り出す項目の編集 ----
-{const T=$("ft"),line=l=>l.normalize("NFKC").trim(),HOLD={有無:"例: 駐車場、車を停め",選択:"例: 席、部屋",数:"例: エアコン+外し",品目:"例: 外に置",発言:"例: 動かな、壊れ"},HANS={有無:"なくてもかまいません",選択:"例: ドラム式=ドラム、縦型",数:"数える単位。例: 台",品目:"例: 物置、自転車",発言:"使いません"};
+{const T=$("ft"),line=l=>l.normalize("NFKC").trim(),HOLD={有無:"例: 駐車場、車を停め",選択:"例: 席、部屋",数:"例: エアコン+外し",品目:"例: 外に置",発言:"例: 動かな、壊れ",全員の発言:"例: 決ま、ことにし"},HANS={有無:"なくてもかまいません",選択:"例: ドラム式=ドラム、縦型",数:"数える単位。例: 台",品目:"例: 物置、自転車",発言:"使いません",全員の発言:"使いません"};
   let rows=[];const read=t=>t.split(/\r?\n/).map(line).filter(l=>l&&l[0]!=="#").map(l=>{const[a,k,on,ans,h]=l.split("|").map(x=>x.trim());if(k===undefined){const[b,as]=a.split("=").map(x=>x.trim());return{b,name:as||b}}return{name:a,k,on:on||"",ans:ans||"",h:!!h}});
   const text=()=>rows.map(r=>r.b?(r.name.trim()===r.b||!r.name.trim()?r.b:r.b+"="+r.name.trim()):[r.name,r.k,r.on,r.ans,...(r.h?["控"]:[])].map(x=>x.replace(/\|/g,"/").trim()).join("|")).join("\n");
   const inp=(r,k,l,ph)=>{const i=el("input");i.value=r[k];i.placeholder=ph||"";i.setAttribute("aria-label",l);i.oninput=()=>{r[k]=i.value;dirty()};return i},dirty=()=>$("fm").textContent="変更は、まだ反映していません。";
@@ -287,11 +286,13 @@ $("tr").onclick=async()=>{if(!CALLS.some(c=>!c.live)){$("trm").textContent="ま�
     d.append(mv,inp(r,"name","項目の名前","項目の名前"));
     if(r.b)d.append(el("span","bi","専用の読み取り"+(r.name!==r.b?`(${r.b})`:"")));
     else{const s=el("select");s.setAttribute("aria-label","種類");for(const k of KINDS)s.append(el("option","",k));s.value=r.k;s.onchange=()=>{r.k=s.value;draw();dirty()};
-      const a=inp(r,"ans","答えの言葉",HANS[r.k]);a.disabled=r.k==="発言";const c=el("label"),x=el("input");x.type="checkbox";x.checked=r.h;x.onchange=()=>{r.h=x.checked;dirty()};c.append(x," 個別コピーだけ");c.title="まとめてコピーと記録の項目に入れません";d.append(s,inp(r,"on","きっかけの言葉",HOLD[r.k]),a,c)}
+      const a=inp(r,"ans","答えの言葉",HANS[r.k]);a.disabled=/発言$/.test(r.k);const c=el("label"),x=el("input");x.type="checkbox";x.checked=r.h;x.onchange=()=>{r.h=x.checked;dirty()};c.append(x," 個別コピーだけ");c.title="まとめてコピーと記録の項目に入れません";d.append(s,inp(r,"on","きっかけの言葉",HOLD[r.k]),a,c)}
     return d}));
     const un=FIELDS.filter(f=>!rows.some(r=>r.b===f[1].normalize("NFKC")));$("fb").replaceChildren(el("option","","用意されている項目を足す…"),...un.map(f=>el("option","",f[1])));$("fb").disabled=!un.length};
   const load=t=>{rows=read(t);draw()},end=()=>{T.lastElementChild&&T.lastElementChild.querySelector("input").focus()};
-  const apply=()=>{const t=text(),bad=useForm(t);if(bad){$("fm").textContent="まだ反映していません。"+bad.map(b=>b.replace(/^(\d+)行目/,"上から$1番目の項目")).join("。");return false}
+  // ひな形はだれでも使える。項目を自分で変えるのは有料プラン
+  const std=(()=>{const o=[];for(const n in FORMS){rows=read(FORMS[n]);o.push(text())}return new Set(o)})();
+  const apply=()=>{const t=text();if(!std.has(t)&&needPro("form")){$("fm").textContent=needPro("form")+"ひな形のままなら、無料で使えます。";return false}const bad=useForm(t);if(bad){$("fm").textContent="まだ反映していません。"+bad.map(b=>b.replace(/^(\d+)行目/,"上から$1番目の項目")).join("。");return false}
     mem("form",t);for(const k in inputs)delete inputs[k];cur=0;CFG=parseCfg(CFGT,SHOW);$("fm").textContent="反映しました。"+(CFG.bad.length?"「伝えること・確認すること」も直してください: "+CFG.bad.join("。"):"");
     $("out").replaceChildren();if($("src").value.trim())run(!!(V&&V.live));return true};
   $("fa").onclick=()=>{rows.push({name:"",k:"有無",on:"",ans:"",h:false});draw();end();dirty()};$("fb").onchange=e=>{const v=e.target.value;if(e.target.selectedIndex){rows.push({b:v.normalize("NFKC"),name:v.normalize("NFKC")});draw();dirty()}};
@@ -302,11 +303,13 @@ $("tr").onclick=async()=>{if(!CALLS.some(c=>!c.live)){$("trm").textContent="ま�
   $("fi").onchange=async e=>{const f=e.target.files[0];if(!f)return;e.target.value="";let j;try{j=JSON.parse(await f.text())}catch(x){}
     if(!j||j.app!=="denwa-memo"||typeof j.items!=="string"||typeof j.checks!=="string"||parseForm(j.items).bad.length){$("fm").textContent="このファイルは、電話メモの設定として読めません。";return}
     load(j.items);$("cfg").value=j.checks;pend="file";$("fm").textContent="読み込みました。「この項目で使う」を押すと切り替わります。"};
-  load(FORMT)}
+  load(FORMT);
+  // 初めて開いた人には、仕事を選んでもらう
+  if(!mem("form")&&!mem("ok")&&!mem("picked")){$("pick").hidden=false;for(const n in FORMS){const b=el("button","",n);b.onclick=()=>{$("fp").value=n;$("fp").onchange({target:$("fp")});$("fs").click();mem("picked",1);$("pick").hidden=true;say("「"+n+"」の項目で使います。「取り出す項目を変える」で、後から変えられます")};$("pk").append(b)}}
+  // 「録音を文字にする」画面から渡された会話。1回だけ受け取る
+  try{const h=sessionStorage.getItem("cx-hand");if(h){sessionStorage.removeItem("cx-hand");setTimeout(()=>{blank();$("src").value=h;$("paste").open=true;run();list()})}}catch(e){}}
 // ---- 録音と認識 ----
 {
-  // 動かしてよいプログラムを、この2つの名前だけに限る
-  const TT=self.trustedTypes?.createPolicy("denwa",{createScriptURL:s=>{if(s==="asr.js"||s==="sw.js")return s;throw new TypeError("許可していないプログラムです")}}),js=s=>TT?TT.createScriptURL(s):s;
   const W=new Worker(js("asr.js"),{type:"module"}),warn=t=>$("rw").textContent=t||"";
   let st="load",ctx=null,streams=[],t0=0,fileT=0,quiet=[0,0],peak=[0,0],lastBeat=0;
   const TH=[0,.4,.25,.15,.1,.05],S=Object.assign({th:4,sil:.6,keep:false},mem("rec")||{}),RD={greet:"お電話ありがとうございます、お電話いただきありがとうございます",close:"失礼いたします、失礼します、失礼致します、しつれいいたします、しつれいします、ありがとうございました、ごめんください",afterClose:5,quiet:60},Q=Object.assign({},RD,mem("rule")||{});
@@ -345,7 +348,7 @@ $("tr").onclick=async()=>{if(!CALLS.some(c=>!c.live)){$("trm").textContent="ま�
     try{const o=new OfflineAudioContext(1,1,16000),b=await o.decodeAudioData(await f.arrayBuffer()),i16=x=>Int16Array.from(x,v=>Math.max(-1,Math.min(1,v))*32767),L=b.getChannelData(0),Rr=b.numberOfChannels>1?b.getChannelData(1):null;let d=0,s=0;if(Rr)for(let i=0;i<L.length;i+=7){d+=Math.abs(L[i]-Rr[i]);s+=Math.abs(L[i])}
       run0++;fileT=t0=f.lastModified||Date.now();const ch=Rr&&d>.2*s?[["客",i16(L)],["自",i16(Rr)]]:[["",i16(L)]];W.postMessage({type:"file",ch},ch.map(c=>c[1].buffer))}catch(x){st="idle";ui();warn("このファイルは読めません。WAVやMP3などの音声を選んでください")}};
   $("redo").onclick=()=>{st="work";ui();W.postMessage({type:"redo"})};
-  const load=()=>{st="load";$("pt").textContent="音声認識の準備をしています";$("pb").hidden=true;ui();W.postMessage({type:"init",threads:Math.max(1,Math.min(4,(navigator.hardwareConcurrency||2)-1))})};
+  const load=()=>{st="load";$("pt").textContent="音声認識の準備をしています";$("pb").hidden=true;ui();W.postMessage(initMsg())};
   $("pb").onclick=()=>{mem("ok",1);navigator.storage?.persist?.().catch(()=>{});load()};
   W.onerror=e=>{st="need";ui();$("pb").hidden=true;$("pt").textContent="音声認識を始められませんでした。最新のChromeかEdgeで開いてください。"};
   W.onmessage=e=>{const m=e.data;
@@ -362,9 +365,7 @@ $("tr").onclick=async()=>{if(!CALLS.some(c=>!c.live)){$("trm").textContent="ま�
   addEventListener("beforeunload",e=>{if(st==="on"||CALLS.some(c=>!c.done))e.preventDefault()});
   navigator.mediaDevices?.addEventListener?.("devicechange",dev);
   (async()=>{
-    // 音声認識を速くする設定が入るのは、2回目に開いたときから。初回だけ自動で開き直す
-    if(!crossOriginIsolated&&navigator.serviceWorker){try{await navigator.serviceWorker.register(js("sw.js"));await navigator.serviceWorker.ready;if(!sessionStorage.getItem("cx-re")){sessionStorage.setItem("cx-re","1");location.reload();return}}catch(e){}}
-    else if(navigator.serviceWorker)navigator.serviceWorker.register(js("sw.js")).catch(()=>{});
+    if(await isolate())return;
     list();ui();dev();fetch("jusho.txt").then(r=>{if(!r.ok)throw 0;return r.text()}).then(loadAddr).catch(()=>warn("住所データを読めませんでした。住所の照合なしで動きます"));
     if(mem("ok"))load();else{st="need";ui()}})()
 }

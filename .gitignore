@@ -9,3 +9,5 @@ rokuon/
 __pycache__/
 .venv/
 *.pptx
+public-test/
+*.pem

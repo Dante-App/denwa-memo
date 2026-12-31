@@ -1,6 +1,6 @@
 # 電話メモ
 
-電話の会話をPCの中だけで文字にし、氏名・住所・日程などを書き出すブラウザ用のソフトです(試作版)。音声と文字は外部へ送りません。
+通話や録音を端末の中だけで文字にし、氏名・住所・日程などを書き出すWebアプリです(試作版)。音声と文字は外部へ送りません。
 
 サイト: https://dante-app.github.io/denwa-memo/
 
@@ -28,10 +28,20 @@
 ## 確認と公開
 
 ```bash
-node test.js && node test_calls.mjs
+node test.js && node test_talk.js && node test_calls.mjs && node test_write.mjs && node test_security.mjs
 ```
 
 `main` に登録すると、GitHub Actionsが試験をしてからGitHub Pagesへ公開します。
+
+| 環境 | アドレス | 出る版 |
+|---|---|---|
+| テスト | https://dante-app.github.io/denwa-memo/test/ | `main` の最新。赤い「テスト環境」の印が付き、検索には出ない |
+| 本番 | https://dante-app.github.io/denwa-memo/ | `RELEASE` に書いたコミット番号の版だけ |
+
+テスト環境で確かめたら、`RELEASE` をそのコミット番号に書き換えて `main` に登録すると、本番へ出ます。元に戻すときは、前の番号へ書き換えます。設定と画面の保存は環境ごとに分かれます。音声認識のデータ(約450MB)は本番の物を共用します。
+
+## 無料と有料の区分け
+`web/app/plan.js` で決めます。`PLAN_KEY` が空の間は販売前で、全機能を無料で使えます。`tools/license.mjs` で鍵を作り、公開鍵を `PLAN_KEY` に入れると、利用キーのない人は無料の機能だけになります。確認は端末の中だけで行います。テスト環境では、画面の「プラン」で切り替えて確かめられます。ソースが公開されている間は、詳しい人なら制限を外せます。
 
 利用条件は `site/terms.html`、使用部品のライセンスは `LICENSES.txt` にあります。
 

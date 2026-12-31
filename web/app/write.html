@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ja" translate="no" spellcheck="false" autocorrect="off" writingsuggestions="false">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; media-src blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types denwa">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1f5f8b">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="app.webmanifest">
+<title>録音を文字にする | 電話メモ</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="wr">
+<header><h1>電話メモ</h1><nav class="tabs" aria-label="使い方の切り替え"><a href="index.html">通話しながら入力</a><a href="write.html" aria-current="page">録音を文字にする</a></nav><span id="envb" class="envb" hidden></span><button id="inst" hidden>アプリとして追加</button><a href="help.html" target="_blank" rel="noopener">使い方</a></header>
+<div class="wrap">
+<p class="hint lead">音声も文字も、この端末の外へ送りません。画面を閉じると消えるので、必要なものは保存してください。</p>
+<section>
+  <div id="prep"><div class="row flush"><button class="main" id="pb" hidden>音声認識の準備をする</button><span id="pt" role="status">確かめています</span></div><progress id="pg" value="0" max="1" aria-label="準備の進み具合" hidden></progress></div>
+  <div id="ctl" hidden>
+    <div class="row flush"><label class="file main">録音ファイルを選ぶ<input type="file" id="wav" accept="audio/*,video/mp4,.m4a,.mp3,.wav,.ogg,.webm" multiple></label><button id="mic">マイクで録音しながら文字にする</button><button id="stop" class="stop" hidden>止める</button></div>
+    <div id="drop" class="hint">ファイルをここに置いても始められます。対面の会話や、スピーカーにした電話は、マイクで文字にできます。</div>
+  </div>
+  <progress id="wp" value="0" max="1" aria-label="文字起こしの進み具合" hidden></progress>
+  <p id="ws" role="status"></p><p id="we" role="alert"></p>
+  <audio id="au" controls hidden></audio>
+</section>
+<section id="txt">
+  <div class="row flush"><h2 id="wt">文字起こし</h2><button id="cp" class="main" disabled>コピー</button><button id="s1" disabled>文章で保存</button><button id="s2" disabled>字幕で保存(SRT)</button><button id="s3" disabled>表で保存(CSV)</button><button id="s4" hidden>録音を保存</button><button id="clr" disabled>消す</button></div>
+  <div class="row"><label><input type="checkbox" id="tm" checked> 時刻を付ける</label><label>話者の名前 <input id="sp" value="担当、お客様" size="16"></label></div>
+  <div class="row"><label>探す言葉 <input id="ff" size="10"></label><label>置き換え <input id="fr" size="10"></label><button id="fx" disabled>全部置き換える</button><button id="un" disabled>元に戻す</button><button id="ext" disabled>氏名・住所などの項目を取り出す</button></div>
+  <div id="ls"><p class="hint">文字にした会話がここに出ます。文章は、押してそのまま直せます。時刻を押すと、その場所から音が流れます。</p></div>
+</section>
+<section id="pol">
+  <div class="row flush"><h2>推敲と要点</h2><span class="tag pro" data-pro></span></div>
+  <p class="hint">決まった規則で読みやすく直します。AIではないので、意味をくみ取った書き直しや要約はできません。数字が変わる直しはしません。</p>
+  <div class="row"><label><input type="checkbox" id="p1" checked> 「えーと」などと言い直しを消す</label><label><input type="checkbox" id="p2" checked> 句読点を整える</label><label><input type="checkbox" id="p3"> 書き言葉に直す</label><label><input type="checkbox" id="p4"> 続けて話した分をつなぐ</label></div>
+  <details><summary>用語の直し方を登録する</summary><p class="hint">1行に1つ、「間違いやすい言葉=正しい言葉」と書きます。この端末に残ります。</p><textarea id="dic" aria-label="用語の直し方" placeholder="サンプル社=株式会社サンプル"></textarea></details>
+  <div class="row"><button id="pgo" class="main" disabled>推敲する</button><button id="pts" disabled>要点を抜き出す</button><span id="pm" role="status" class="hint"></span></div>
+  <div id="pd"></div>
+</section>
+<details id="planbox" class="card"><summary>プラン</summary><p id="plt"></p><div id="plk"><label>利用キー <input id="key" size="30" autocomplete="off"></label> <button id="kset">登録する</button><button id="kdel">消す</button><span id="km" role="status" class="hint"></span></div>
+<div id="plf" hidden><p class="hint">テスト環境だけの切り替えです。</p><button data-f="">販売前</button> <button data-f="free">無料</button> <button data-f="pro">有料</button></div></details>
+</div>
+<script src="env.js"></script>
+<script src="plan.js"></script>
+<script src="polish.js"></script>
+<script src="common.js"></script>
+<script src="write.js"></script>
+</body>
+</html>
